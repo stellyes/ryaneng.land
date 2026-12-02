@@ -337,7 +337,10 @@
       <section class="palette-panel" aria-label="Color palette">
         <strong>Thread palette</strong>
         <div id="palette" role="group" aria-label="Select a paint color"></div>
+        <p id="yarn-shades-help" class="fine" hidden></p>
+        <div id="yarn-shades" role="group" aria-label="Available yarn shades" tabindex="0" hidden></div>
         <span id="selected-color" role="status"></span>
+        <div id="palette-edit">
         <span class="tool-control">
           <button id="delete-color" class="icon-button" aria-label="Delete selected palette color" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg></button>
           <span class="tool-tooltip" aria-hidden="true">Delete selected color</span>
@@ -345,6 +348,7 @@
         <div class="palette-add">
           <label id="new-color-label" class="color-label">New color <input id="new-color" type="color" value="#bb543d"></label>
           <button id="add-color">Add color</button>
+        </div>
         </div>
       </section>
     </details>
@@ -381,7 +385,7 @@
           <h3>Hex-translation key: <span id="yarn-selection"></span></h3>
           <ul id="yarn-mapping"></ul>
         </div>
-      <p class="fine">Details available: product line, hex color, and match score. Shade names, fiber, and weights are not in the catalog. Colors explicitly added from yarn lines keep their chosen hex values in every palette.</p>
+      <p class="fine">Details available: product line, hex color, and match score. Shade names, fiber, and weights are not in the catalog. Switching palettes substitutes colors without changing the saved originals.</p>
       <div class="yarn-actions">
         <button id="yarn-confirm" type="button" disabled>Confirm</button>
         <button id="yarn-cancel" type="button">Cancel</button>
@@ -400,15 +404,6 @@
     <input id="image-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
     <input id="project-file" type="file" accept=".json,application/json" hidden>
   </main>
-  <dialog id="yarn-color-dialog" aria-labelledby="yarn-color-title">
-    <h2 id="yarn-color-title">Add a yarn color</h2>
-    <label>Brand product line <select id="yarn-color-line"></select></label>
-    <p class="fine">Choose from this line or switch to another. Added yarn colors keep their own hex values, including when you return to original colors.</p>
-    <p id="yarn-color-status" role="status" aria-live="polite"></p>
-    <button id="yarn-color-retry" type="button" hidden>Retry yarn catalog</button>
-    <div id="yarn-color-options" role="group" aria-label="Yarn shades"></div>
-    <div class="yarn-actions"><button id="yarn-color-cancel" type="button">Cancel</button></div>
-  </dialog>
   <div id="sample-preview" aria-hidden="true" hidden><span id="sample-swatch"></span><span id="sample-hex"></span></div>
   <dialog id="alignment-dialog" aria-labelledby="alignment-title">
     <h2 id="alignment-title">Center between cells?</h2>
@@ -549,13 +544,46 @@
   </dialog>
   <dialog id="export-dialog" aria-labelledby="export-title">
     <div class="dialog-heading"><h2 id="export-title">Export your pattern</h2><button data-close="export-dialog">Close</button></div>
+    <label>Export for
+      <select id="export-purpose"><option value="image">Images</option><option value="print">Printing a chart</option><option value="instructions">Written instructions</option></select>
+    </label>
+    <label class="check export-yarn" id="export-yarn-label" hidden><input id="export-yarn" type="checkbox"> Use selected yarn colors (<span id="export-yarn-name"></span>)</label>
+    <section id="export-image-options" aria-label="Image export options">
     <p>Only your painted cells. No reference image, no gridlines.</p>
     <label>Format <select id="format"><option value="png">PNG</option><option value="webp">WebP</option><option value="jpeg">JPG</option></select></label>
     <label>Pixels per cell <select id="export-scale"><option value="1">1 (pixel art)</option><option value="10" selected>10</option><option value="20">20</option></select></label>
     <label>Background for JPG <input id="export-background" type="color" value="#ffffff"></label>
-    <label class="check export-yarn" id="export-yarn-label" hidden><input id="export-yarn" type="checkbox"> Use previewed yarn colors (<span id="export-yarn-name"></span>)</label>
     <p class="fine">PNG and WebP keep unpainted cells transparent. JPG uses the chosen background. Exports are limited to a 5,000px longest edge.</p>
     <button id="download-image" class="primary">Download image</button>
+    </section>
+    <section id="export-paper-options" hidden>
+      <label>Background for empty and translucent cells <input id="chart-background" type="color" value="#ffffff"></label>
+      <p class="fine">Rows start at the bottom, alternating right-to-left (RS) and left-to-right (WS). The reference image is never exported.</p>
+      <section id="export-chart-options" aria-label="Print chart options">
+        <div class="print-options">
+          <label>Paper <select id="print-paper"><option value="a4">A4</option><option value="letter">US Letter</option></select></label>
+          <label>Orientation <select id="print-orientation"><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select></label>
+          <label>Margin (mm) <input id="print-margin" type="number" min="0" max="25" step="1" value="10"></label>
+          <label>Chart size <select id="print-size"><option value="default">60 cells per page, longest side</option><option value="pages">Approximate page count</option></select></label>
+          <label id="print-page-count-label" hidden>Approximate pages <input id="print-page-count" type="number" min="1" max="1000" step="1" value="2"></label>
+          <label class="check"><input id="print-legend" type="checkbox" checked> Include color legend before chart</label>
+        </div>
+        <p id="print-summary" role="status"></p>
+        <p class="fine">Each chart page includes contrasting cell gridlines, bold lines every five cells, and row/column numbers. Page count is approximate; only pages with chart cells are printed. Save as PDF in your browser’s print dialog.</p>
+        <button id="print-chart" class="primary" type="button">Print or save chart as PDF</button>
+      </section>
+      <section id="export-instructions-options" aria-label="Written instruction options" hidden>
+        <label>Instruction key <select id="instruction-key"><option value="color">Color key</option><option value="name">Name key</option></select></label>
+        <h3>Colors used</h3>
+        <p class="fine">Edit names for the name key and legend. The background is included when visible.</p>
+        <div id="instruction-colors"></div>
+        <h3>Instruction preview</h3>
+        <div id="instruction-preview"></div>
+        <p class="fine">Preview shows the first 20 rows; the exported document includes every row.</p>
+        <button id="print-instructions" class="primary" type="button">Print or save instructions as PDF</button>
+        <button id="download-instructions" type="button">Download instructions as HTML</button>
+      </section>
+    </section>
     <p class="dialog-message" role="status" aria-live="polite"></p>
   </dialog>
   <noscript>Enable JavaScript to use Pattern Studio. Your images stay on your device.</noscript>

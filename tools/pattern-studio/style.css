@@ -180,6 +180,10 @@ h1 span {
   flex: 0 0 auto;
 }
 .tool-control {
+  position: relative;
+  display: inline-flex;
+}
+.tool-dropdown .tool-control {
   display: block;
 }
 .icon-button {
@@ -254,10 +258,12 @@ h1 span {
   display: block;
 }
 .tool-dropdown small {
-  margin-top: 3px;
-  font-size: 11px;
-  line-height: 1.4;
-  font-weight: 400;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 .toolbar-tooltip {
   max-width: min(360px, calc(100vw - 16px));
@@ -268,6 +274,27 @@ h1 span {
   line-height: 1.5;
   white-space: pre-line;
   pointer-events: none;
+}
+.tool-tooltip {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 20;
+  padding: 6px 9px;
+  border: 1px solid var(--line);
+  background: #000;
+  color: var(--ink);
+  font-size: 12px;
+  white-space: nowrap;
+  pointer-events: none;
+  visibility: hidden;
+  opacity: 0;
+}
+.tool-control:hover .tool-tooltip,
+.tool-control:focus-within .tool-tooltip {
+  visibility: visible;
+  opacity: 1;
 }
 .toolbar {
   display: flex;
@@ -1088,6 +1115,26 @@ output {
   gap: 7px;
   flex-wrap: wrap;
 }
+#palette-edit {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+#yarn-shades {
+  height: 228px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.yarn-picker-spacer {
+  position: relative;
+}
+.yarn-picker-grid {
+  position: absolute;
+  display: grid;
+  grid-template-columns: repeat(7, 30px);
+  gap: 8px;
+}
 .swatch {
   width: 30px;
   height: 30px;
@@ -1193,20 +1240,6 @@ input[type="color"] {
   overflow-wrap: anywhere;
 }
 #yarn-original-select[aria-pressed="true"] { border-color: var(--accent); }
-#yarn-color-line { width: 100%; }
-#yarn-color-options {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(125px, 1fr));
-  gap: 8px;
-  max-height: 45dvh;
-  overflow: auto;
-}
-#yarn-color-options button {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font: 12px monospace;
-}
 #yarn-mapping li { flex-wrap: wrap; }
 @media (max-width: 900px) {
   .yarn-columns {
@@ -1736,8 +1769,41 @@ dialog label {
   color: #912b20;
 }
 #project-dialog *,
-#export-dialog * {
-  margin-bottom: 0.5em;
+#export-dialog {
+  width: min(850px, 94vw);
+}
+.print-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 0 16px;
+}
+#instruction-colors,
+#instruction-preview {
+  max-height: 220px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  padding: 8px;
+}
+#instruction-colors label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0;
+  font: 12px monospace;
+}
+#instruction-colors input {
+  flex: 1;
+  min-width: 90px;
+}
+#instruction-preview > div {
+  margin: 5px 0;
+  line-height: 1.8;
+}
+.instruction-run {
+  display: inline-block;
+  margin: 0 3px;
+  padding: 0 5px;
+  border: 1px solid #999;
 }
 #new-dialog,
 #extend-dialog {

@@ -13,14 +13,23 @@ export function createToolToolbar(toolbar) {
         element.style.top = `${Math.max(8, Math.min(rect.bottom + 8, innerHeight - bounds.height - 8))}px`;
     }
 
+    let tooltipTimer = null;
     function hideTooltip() {
+        clearTimeout(tooltipTimer);
+        tooltipTimer = null;
         tooltip.hidePopover();
     }
 
     function describe(anchor, text) {
+        hideTooltip();
         tooltip.textContent = text;
         tooltip.showPopover();
         position(tooltip, anchor);
+    }
+
+    function describeTool(anchor, text) {
+        hideTooltip();
+        tooltipTimer = setTimeout(() => describe(anchor, text), 1001);
     }
 
     const groups = [...toolbar.querySelectorAll('.tool-group')].map((group, index) => {
@@ -32,7 +41,7 @@ export function createToolToolbar(toolbar) {
         panel.setAttribute('role', 'group');
         panel.setAttribute('aria-label', name);
         const buttons = [...group.querySelectorAll('button')];
-        const descriptions = buttons.map(button => {
+        buttons.forEach(button => {
             const label = button.getAttribute('aria-label');
             const description = button.nextElementSibling.textContent;
             button.nextElementSibling.remove();
@@ -46,11 +55,10 @@ export function createToolToolbar(toolbar) {
             text.append(title, detail);
             button.append(text);
             button.setAttribute('aria-describedby', detail.id);
-            button.addEventListener('mouseenter', () => describe(button, `${label}: ${description}`));
-            button.addEventListener('focus', () => describe(button, `${label}: ${description}`));
+            button.addEventListener('mouseenter', () => describeTool(button, `${label}: ${description}`));
+            button.addEventListener('focus', () => describeTool(button, `${label}: ${description}`));
             button.addEventListener('mouseleave', hideTooltip);
             button.addEventListener('blur', hideTooltip);
-            return `${label}: ${description}`;
         });
         panel.append(...group.childNodes);
         const trigger = document.createElement('button');
@@ -77,11 +85,14 @@ export function createToolToolbar(toolbar) {
         }
 
         trigger.addEventListener('click', hideTooltip);
+        function groupLabel() {
+            return buttons.find(button => button.getAttribute('aria-pressed') === 'true')?.getAttribute('aria-label') || name;
+        }
         trigger.addEventListener('mouseenter', () => {
-            if (!panel.matches(':popover-open')) describe(trigger, `${name}\n${descriptions.join('\n')}`);
+            if (!panel.matches(':popover-open')) describe(trigger, groupLabel());
         });
         trigger.addEventListener('focus', () => {
-            if (!panel.matches(':popover-open')) describe(trigger, `${name}\n${descriptions.join('\n')}`);
+            if (!panel.matches(':popover-open')) describe(trigger, groupLabel());
         });
         trigger.addEventListener('mouseleave', hideTooltip);
         trigger.addEventListener('blur', hideTooltip);

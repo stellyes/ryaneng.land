@@ -27,8 +27,9 @@ import { assetCatalog, validateAssetCatalog, assetList, loadAsset, parseAssetSvg
 import { validateRepeatLayout, repeatingBorderPlan, repeatSpacing, sequenceSpacing } from '../tools/pattern-studio/border-layout.js';
 import { createAssetLibrary } from '../tools/pattern-studio/asset-library.js';
 import { createYarnDialog } from '../tools/pattern-studio/yarn-dialog.js';
-import { createYarnColorDialog } from '../tools/pattern-studio/yarn-color-dialog.js';
 import { createToolToolbar } from '../tools/pattern-studio/toolbar.js';
+import { yarnShades, createYarnPicker } from '../tools/pattern-studio/yarn-picker.js';
+import { exportCells, instructionRows, instructionDocument, printLayout, chartDocument } from '../tools/pattern-studio/print-export.js';
 import { vectorBounds } from '../tools/pattern-studio/vector.js';
 const results = [];
 const assert = (condition, name) => {
@@ -63,10 +64,22 @@ try {
                 toolbar.querySelector('[data-icon="svg"] [data-tool="text"]'),
                 'Toolbar collapses its existing groups into six dropdowns, with SVG tools together and no Invert button');
             drawing.dispatchEvent(new MouseEvent('mouseenter'));
-            assert(toolbar.querySelector('[role="tooltip"]').textContent.includes('Paint: Brush individual cells'),
-                'Hovering a group describes its available tools');
+            assert(toolbar.querySelector('[role="tooltip"]').textContent === 'Paint',
+                'Hovering a group shows its selected tool instead of the full tool list');
+            const adjustment = toolbar.querySelectorAll('.tool-group-trigger')[1];
+            adjustment.dispatchEvent(new MouseEvent('mouseenter'));
+            assert(toolbar.querySelector('[role="tooltip"]').textContent === 'Color adjustment tools',
+                'Hovering an inactive group shows the category title');
             drawing.click();
             assert(panel.matches(':popover-open'), 'A group opens a dropdown without replacing its tool buttons');
+            paint.dispatchEvent(new MouseEvent('mouseenter'));
+            await new Promise(resolve => setTimeout(resolve, 900));
+            assert(!toolbar.querySelector('[role="tooltip"]').matches(':popover-open'), 'Tool descriptions do not appear before one second');
+            await new Promise(resolve => setTimeout(resolve, 200));
+            assert(toolbar.querySelector('[role="tooltip"]').matches(':popover-open') &&
+                toolbar.querySelector('[role="tooltip"]').textContent.includes('Paint: Brush individual cells'),
+                'Tool descriptions appear after hovering for over one second');
+            paint.dispatchEvent(new MouseEvent('mouseleave'));
             drawing.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
             assert(!panel.matches(':popover-open'), 'Escape also closes a dropdown while its group button still has focus');
             drawing.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
@@ -162,14 +175,14 @@ try {
             blue.mapping.get('#bb0000').yarn === '#0000aa' &&
             again.mapping.get('#bb0000').yarn === red.mapping.get('#bb0000').yarn,
             'Switching yarn palettes always substitutes from the same original colors');
-        assert(red.mapping.get('#0000aa').yarn === '#0000aa' &&
-            red.mapping.get('#0000aa').line === 'Blues' && red.mapping.get('#0000aa').score === 100,
-            'A yarn shade added from another line keeps its exact hex and provenance');
+        assert(red.mapping.get('#0000aa').yarn === '#aa0000' &&
+            blue.mapping.get('#0000aa').yarn === '#0000aa',
+            'A yarn shade substitutes when absent from the chosen line and stays exact when available');
         assert(JSON.stringify({ usage, additions }) === before,
             'Yarn substitutions never overwrite source colors or explicit yarn additions');
-        assert(rankYarnLines(usage, lines, 2, additions).every(match =>
-            match.mapping.get('#0000aa').yarn === '#0000aa'),
-            'Recommendations preserve explicitly selected yarn shades');
+        assert(rankYarnLines(usage, lines, 2, additions).find(match => match.name === 'Reds')
+            .mapping.get('#0000aa').yarn === '#aa0000',
+            'Recommendations substitute existing yarn shades to the selected product line');
         rejects(() => matchYarnPalette(usage, lines, 'Missing', additions),
             'An unavailable saved yarn line reports an error instead of silently substituting');
         const saved = { version: 1, name: 'Yarn source', width: 1, height: 1, cols: 1, rows: 1,
@@ -184,31 +197,99 @@ try {
             'Saved yarn additions reject duplicate source-color identities');
     }
     {
-        const response = await fetch('../tools/pattern-studio/index.html');
-        if (!response.ok) throw new Error('Could not load yarn-color UI fixture.');
-        const html = new DOMParser().parseFromString(await response.text(), 'text/html');
+        const shades = yarnShades(prepareYarnLines({ One: ['#ff0000', '#00ff00', '#0000ff'], Two: ['#ff0000', '#ffffff'] }));
+        assert(shades.map(item => item.color).join() === '#ff0000,#00ff00,#0000ff,#ffffff',
+            'Custom yarn colors deduplicate and sort by hue with neutrals last');
         const host = document.createElement('div');
-        host.append(document.importNode(html.getElementById('yarn-color-dialog'), true));
+        host.style.cssText = 'height:76px;overflow:auto;position:relative';
         document.body.append(host);
         const picked = [];
-        const picker = createYarnColorDialog({
-            loadLines: async () => prepareYarnLines({ Reds: ['#aa0000'], Blues: ['#0000aa'] }),
-            getLine: () => 'Reds', add: (color, line) => picked.push({ color, line }),
-            report: error => { throw error; }
-        });
-        try {
-            await picker.open();
-            assert(host.querySelector('#yarn-color-line').value === 'Reds' &&
-                !host.querySelector('input'), 'Adding a yarn color offers catalog shades rather than hex entry');
-            const select = host.querySelector('#yarn-color-line');
-            select.value = 'Blues'; select.dispatchEvent(new Event('change'));
-            host.querySelector('#yarn-color-options button').click();
-            assert(picked[0].color === '#0000aa' && picked[0].line === 'Blues',
-                'The yarn color picker allows an exact shade from a different product line');
-        } finally {
-            host.querySelector('dialog').close();
-            host.remove();
-        }
+        const picker = createYarnPicker(host, color => picked.push(color));
+        picker.show(shades, '#ff0000');
+        host.querySelectorAll('button')[2].click();
+        assert(picked[0] === '#0000ff' && !host.querySelector('input'),
+            'Fixed yarn picker selects a catalog shade without a hex editor');
+        const many = Array.from({ length: 1000 }, (_, i) => ({ color: `#${i.toString(16).padStart(6, '0')}`, line: 'Test' }));
+        picker.show(many, null);
+        host.scrollTop = host.scrollHeight;
+        host.dispatchEvent(new Event('scroll'));
+        assert(host.querySelector('button:last-child').dataset.index === '999' &&
+            host.querySelectorAll('button').length < 100,
+            'Virtual yarn picker reaches the final shade without rendering the entire catalog');
+        host.remove();
+    }
+    {
+        const project = migrateLayers({ cols: 3, rows: 2, palette: ['#000000'], cells: [
+            '#000000', null, null, null, '#000000', '#000000'
+        ] });
+        const pattern = exportCells(project, '#ffffff');
+        const rows = instructionRows(pattern);
+        assert(rows[0].rightToLeft && rows[0].parts.map(p => `${p.color}:${p.count}`).join() === '#000000:2,#ffffff:1' &&
+            !rows[1].rightToLeft && rows[1].parts.map(p => `${p.color}:${p.count}`).join() === '#000000:1,#ffffff:2',
+            'Written rows start at the bottom, alternate directions, and count the chosen background');
+        const names = new Map([['#000000', '<black>'], ['#ffffff', 'White']]);
+        const nameHtml = instructionDocument('Test', pattern, names, 'name');
+        const colorHtml = instructionDocument('Test', pattern, names, 'color');
+        assert(nameHtml.includes('(&lt;black&gt;) x 2') && !nameHtml.includes('(<black>)') &&
+            colorHtml.includes('background:#000000') && colorHtml.includes('>2</span>'),
+            'Instruction documents include escaped editable names or colored stitch counts');
+        const base = printLayout(200, 100, 'a4', 'portrait', 10);
+        const expanded = printLayout(200, 100, 'a4', 'portrait', 10, 8);
+        assert(Math.max(base.across, base.down) === 60 && expanded.count > 0 &&
+            expanded.pagesX * expanded.pagesY === expanded.count,
+            'Print layout defaults to 60 cells on its longest page dimension and uses nonempty pages');
+        const chart = chartDocument('Test', pattern, names, { paper: 'a4', orientation: 'portrait', margin: 10, target: null, showLegend: false });
+        assert(chart.includes('columns 1–3') && chart.includes('rows 1–2') && chart.includes('<path d=') &&
+            chart.includes('data:image/png;base64,') && chart.includes('@page{size:A4 portrait;margin:10mm}'),
+            'Printed chart includes numbered rows and columns, gridlines and image data on the chosen paper');
+        const tiled = chartDocument('Test', pattern, names, { paper: 'a4', orientation: 'portrait', margin: 10, target: 4, showLegend: false });
+        const boxes = [...tiled.matchAll(/viewBox="([^"]+)"/g)].map(match => match[1]);
+        assert(boxes.length > 1 && boxes.every(box => box === boxes[0]),
+            'Partial chart pages retain the same cell scale as full pages');
+        const gridPattern = { cols: 13, rows: 11, cells: Array(143).fill('#ffffff'), colors: new Map([['#ffffff', 143]]) };
+        const gridHtml = chartDocument('Grid', gridPattern, names, { paper: 'a4', orientation: 'portrait', margin: 10, target: 4, showLegend: false });
+        const gridPages = [...new DOMParser().parseFromString(gridHtml, 'text/html').querySelectorAll('svg')];
+        const majorPaths = gridPages.map(svg => svg.querySelector('path[stroke-width=".12"]')?.getAttribute('d'));
+        assert(majorPaths.length === 4 &&
+            majorPaths[0] === 'M3,2v10M8,2v10M3,3h7M3,8h7' &&
+            majorPaths[1] === 'M6,2v10M3,3h6M3,8h6' &&
+            majorPaths[2] === 'M3,2v1M8,2v1M3,3h7' &&
+            majorPaths[3] === 'M6,2v1M3,3h6' &&
+            gridPages.every(svg => svg.querySelector('path[stroke-width=".035"]')),
+            'Bold five-cell gridlines follow global left-column and bottom-row counts across partial chart pages');
+        const contrastPattern = { cols: 2, rows: 2, cells: ['#000000', '#ffffff', '#112233', '#ffff00'],
+            colors: new Map([['#000000', 1], ['#ffffff', 1], ['#112233', 1], ['#ffff00', 1]]) };
+        const contrastHtml = chartDocument('Contrast', contrastPattern, names,
+            { paper: 'a4', orientation: 'portrait', margin: 10, target: null, showLegend: false });
+        const contrastSvg = new DOMParser().parseFromString(contrastHtml, 'text/html').querySelector('svg');
+        const maskImage = new Image();
+        maskImage.src = contrastSvg.querySelector('mask image').getAttribute('href');
+        await maskImage.decode();
+        const maskCanvas = document.createElement('canvas');
+        maskCanvas.width = 2; maskCanvas.height = 2;
+        const maskContext = maskCanvas.getContext('2d');
+        maskContext.drawImage(maskImage, 0, 0);
+        const alpha = maskContext.getImageData(0, 0, 2, 2).data;
+        const whiteGrid = contrastSvg.querySelector('g[stroke="#fff"]');
+        assert([alpha[3], alpha[7], alpha[11], alpha[15]].join() === '255,0,255,0' &&
+            whiteGrid.getAttribute('mask') === `url(#${contrastSvg.querySelector('mask').id})` &&
+            [...whiteGrid.querySelectorAll('path')].map(path => path.getAttribute('stroke-width')).join() === '.035,.12' &&
+            !gridPages[0].querySelector('mask'),
+            'Print grid overlays white normal and bold lines only within dark cells, including dark/light boundaries');
+        const pagePattern = { ...gridPattern,
+            cells: gridPattern.cells.map((color, i) => i % gridPattern.cols >= 7 ? '#000000' : color),
+            colors: new Map([['#ffffff', 77], ['#000000', 66]]) };
+        const pageHtml = chartDocument('Contrast pages', pagePattern, names,
+            { paper: 'a4', orientation: 'portrait', margin: 10, target: 4, showLegend: false });
+        const pageMasks = [...new DOMParser().parseFromString(pageHtml, 'text/html').querySelectorAll('svg')]
+            .map(svg => svg.querySelector('mask')?.id || '');
+        assert(pageMasks.join() === ',dark-cells-2,,dark-cells-4',
+            'Print contrast masks are unique to dark chart pages, including partial pages');
+        const layer = project.layers[0];
+        layer.opacity = 0.5;
+        const blended = exportCells(project, '#ff0000');
+        assert(blended.cells[0] === '#800000' && blended.cells[1] === '#ff0000',
+            'Written and chart colors composite transparent cells against the chosen background');
     }
     {
         const response = await fetch('../tools/pattern-studio/index.html');

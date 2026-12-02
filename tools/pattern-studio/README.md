@@ -245,8 +245,9 @@ tool options, layers, and a magnifier button for zoom controls.
   SVG (Text and Asset Library),
   Canvas (Move, Color sampler, Grid size, Crop), Selection/clipboard
   (Select, Copy, Paste, Cut), and History (Undo, Redo) groups.
-  Hover or keyboard-focus a group for tool names and descriptions, then open it
-  to choose a tool. Individual entries also show descriptions and tooltips.
+  Hover or keyboard-focus a group to see its selected tool, or its category
+  name if no tool in that group is selected. Individual tool descriptions appear
+  after hovering or focusing for more than one second.
   Arrow keys navigate entries; Escape closes the dropdown and returns focus.
   The selected tool highlights its group. The toolbar stays on one row and
   scrolls horizontally when space is limited; dropdowns are not clipped by it.
@@ -699,11 +700,28 @@ tool options, layers, and a magnifier button for zoom controls.
   background. Only painted cells are rendered, without reference or gridlines.
   Scale choices are 1/10/20 pixels per cell on the longest side, capped at 5,000px.
   JPEG is lossy; PNG is recommended for exact pixel colors.
+- **Printing a chart** produces browser-printable pages (or use the browser's
+  Save as PDF destination), with numbered rows and columns, gridlines and an
+  optional legend. Heavier gridlines mark every five columns from the left and
+  every five rows from the bottom, continuing consistently across page breaks.
+  Gridlines are white over dark cells and dark over light cells; at boundaries
+  between them, each side contrasts with its own cell.
+  Choose A4/US Letter, orientation and margins. The default
+  page's longest grid dimension is 60 cells; an approximate page count scales
+  the tiles while omitting empty pages. The legend may add pages. Chart export
+  is limited to 500 chart pages and 4,096 distinct rendered colors.
+- **Written instructions** show an editable name for each rendered color and a
+  preview of the first 20 rows; printing or downloading HTML includes all rows.
+  Choose colored stitch-count blocks or named stitch counts. Row 1 begins at the
+  bottom, proceeds right to left on the right side, and alternates direction on
+  subsequent rows. A selectable background (white by default) fills empty cells
+  and composites translucent cells. Instructions are limited to 400,000 color
+  runs and 4,096 rendered colors. The reference image is excluded from all exports.
 
 No cloud service, account, tracking, or image upload is used. AWS integration
 is deliberately deferred; any future cloud saving must be opt-in with explicit
 image-storage and personal-use consent. This is a manual drawing demo, not
-automatic image tracing or a written crochet-instruction generator.
+automatic image tracing.
 Avoid editing the same saved project in multiple tabs simultaneously.
 
 For model/storage tests, serve the repository locally and open
@@ -825,16 +843,17 @@ Project cells, original palette hex values, hidden/off-canvas content, editable
 text/assets, and the reference image are never recolored by palette switching.
 Every line is matched against the same original colors, not the previous line's
 substitutions. **Keep original colors** turns substitution off. The selected line
-and explicit yarn additions survive saving, backups, and reopening. If the catalog
+and earlier yarn additions survive saving, backups, and reopening. If the catalog
 cannot be loaded, the editor reports the error and displays preserved source colors.
 
-While a yarn palette is active, **Add yarn color** replaces the arbitrary color
-input with a catalog shade picker. Choose colors from the active product line or
-any other line; custom palettes can use all lines. Added yarn shades are stored as
-their actual hex values with product-line provenance, and stay that shade when
-switching palettes or returning to original colors. Sampling the reference while
-using a yarn palette chooses its closest catalog shade rather than adding an
-arbitrary hex. Palette additions and palette switching support undo/redo.
+While a yarn palette is active, Palette offers all shades in that product line;
+Custom Palette offers the deduplicated full catalog, ordered by hue and shade
+(neutrals last). The list scrolls without rendering the entire catalog at once.
+The fixed catalog cannot be edited or extended. Sampling the reference chooses
+the nearest available yarn shade. Painted cells retain their source hex; switching
+to another line substitutes shades absent from that line, while **Keep original
+colors** restores source hexes and enables the editable original palette again.
+Palette switching supports undo/redo.
 
 The dialog ranks every line for the current project and shows the top five. A
 line's score works like this:
@@ -844,11 +863,10 @@ line's score works like this:
   which overstates some differences and understates others. Roughly, 0.02 is
   barely noticeable (93), 0.05 a close substitute (83), and 0.1 clearly
   different (67).
-- **One yarn per color.** Colors are matched one-to-one to different yarns,
-  closest pairs first. Two pattern colors therefore can't both "match" the same
-  yarn and become indistinguishable. A line with fewer yarns than your pattern
-  has colors leaves the extras without a yarn (score 0). This is what keeps a
-  4-color line from being recommended for a 12-color pattern.
+- **Yarn matching.** Existing exact shades in the chosen line stay exact.
+  Other colors are matched to different yarns, closest pairs first; where a
+  line has too few shades, extras use their nearest shade with a score of 0.
+  Exact shades may share a yarn with another matched color.
 - **Near-duplicates share.** Colors closer than 0.04 (nearly identical on
   screen) share one yarn instead of competing for two.
 - **Coverage weighting.** The line score is a weighted average: half of each
@@ -869,7 +887,7 @@ pick from every line, it normally scores at least as high as the best single
 line. The trade-off is buying from several brands, which can mean different
 weights and fibers.
 
-Exports can use the substitution through **Use previewed yarn colors**, or retain
+Exports can use the substitution through **Use selected yarn colors**, or retain
 source colors when unchecked. Import-time yarn previews use the same reversible
 substitution. The
 scoring functions (`colorUsage`, `prepareYarnLines`, `matchYarnLine`,

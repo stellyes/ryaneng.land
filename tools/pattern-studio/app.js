@@ -5,8 +5,9 @@ import { MAX_STROKE, brush, brushBounds, strokeWidth } from './objects.js';
 import { USABLE_SCORE, CUSTOM_MIX, closestYarn, colorUsage, findClosestColor, matchYarnPalette, prepareYarnLines } from './palette.js';
 import { createImportPreview } from './import-preview.js';
 import { createYarnDialog } from './yarn-dialog.js';
-import { createYarnColorDialog } from './yarn-color-dialog.js';
 import { createToolToolbar } from './toolbar.js';
+import { createYarnPicker, yarnShades } from './yarn-picker.js';
+import { exportCells, instructionRows, instructionDocument, printLayout, chartDocument, printDocument } from './print-export.js';
 import { activeLayer, bindLayer, migrateLayers, serializeLayers, flattenLayers, layerOrder, layerVisible,
     createLayerCompositor, flattenPixels, canWrite, writeLayerCell, canTransform, transformLayers,
     layerRaster, layerPixels, checkLayerMemory, newLayer, layerRoom, editLayerSelection, invertSelectedLayers, translateLayer, turnSelectedLayers } from './layers.js';
@@ -477,18 +478,30 @@ function renderBrushPreview() {
     overlay.hidden = false;
 }
 
+const yarnShadeCache = new Map();
+const yarnPicker = createYarnPicker($('yarn-shades'), color => {
+    finishStroke();
+    selected = color;
+    renderPalette();
+    placement.refresh();
+});
+
+function shadesFor(line) {
+    if (!yarnShadeCache.has(line.name)) {
+        yarnShadeCache.set(line.name, yarnShades(line.custom ? yarnLines : [line]));
+    }
+    return yarnShadeCache.get(line.name);
+}
+
 function renderPalette() {
     const focusedColor = $('palette').contains(document.activeElement) ? document.activeElement.title : null;
     $('palette').replaceChildren();
-    const colors = project ? project.palette : [];
+    const colors = project && !yarnLine ? project.palette : [];
     for (const color of colors) {
         const button = document.createElement('button');
         button.className = 'swatch';
         button.style.backgroundColor = color;
-        const yarn = yarnLine ? displayColor(color) : null;
-        // While previewing, the lower-right half shows the yarn this color will render as.
-        if (yarn) button.style.backgroundImage = `linear-gradient(135deg, ${color} 50%, ${yarn} 50%)`;
-        button.setAttribute('aria-label', yarn ? `Paint with ${color}, previewed as yarn ${yarn}` : `Paint with ${color}`);
+        button.setAttribute('aria-label', `Paint with ${color}`);
         button.title = color;
         button.setAttribute('aria-pressed', String(color === selected));
         button.addEventListener('click', () => {
@@ -499,6 +512,14 @@ function renderPalette() {
         });
         $('palette').append(button);
     }
+    $('palette').hidden = Boolean(yarnLine);
+    $('yarn-shades').hidden = !yarnLine;
+    $('yarn-shades-help').hidden = !yarnLine;
+    if (yarnLine) {
+        const shades = shadesFor(yarnLine);
+        $('yarn-shades-help').textContent = `${shades.length} available shades, sorted from red to violet, then neutrals.`;
+        yarnPicker.show(shades, selected);
+    }
     $('selected-color').textContent = selected ? `Selected: ${selected}` : 'Add a color or sample your reference to start.';
     $('palette-current').style.background = selected || '';
     $('palette-current-label').textContent = selected ? `Selected color ${selected}` : 'No color selected';
@@ -506,15 +527,11 @@ function renderPalette() {
     if (focusedColor) {
         Array.from($('palette').children).find(button => button.title === focusedColor)?.focus({ preventScroll: true });
     }
-    $('add-color').disabled = !project || Boolean(crop);
+    $('palette-edit').hidden = Boolean(yarnLine);
+    $('add-color').disabled = !project || Boolean(crop) || Boolean(yarnLine);
     $('new-color').disabled = !project || Boolean(crop) || Boolean(yarnLine);
     $('new-color-label').hidden = Boolean(yarnLine);
-    $('add-color').textContent = yarnLine ? 'Add yarn color' : 'Add color';
-    $('delete-color').disabled = !project || Boolean(crop) || !selected;
-    if (yarnLine && project && yarnPaletteKey !== project.palette.join()) {
-        refreshYarnMapping();
-        renderPalette();
-    }
+    $('delete-color').disabled = !project || Boolean(crop) || !selected || Boolean(yarnLine);
 }
 
 $('palette-menu').addEventListener('keydown', event => {
@@ -533,11 +550,10 @@ document.addEventListener('pointerdown', event => {
 }, true);
 
 // Yarn preview: a view-only recoloring of the pattern in one yarn line. Project colors never change.
-let yarnLines = null, yarnLoading = null, yarnLine = null, yarnMatch = null, yarnMap = new Map(), yarnPaletteKey = '';
+let yarnLines = null, yarnLoading = null, yarnLine = null, yarnMatch = null, yarnMap = new Map();
 
 function displayColor(color) {
     if (!yarnLine) return color;
-    if (project.yarnPalette?.additions.some(item => item.color === color.toLowerCase())) return color;
     let yarn = yarnMap.get(color);
     if (yarn === undefined) {
         // Colors outside the current match (e.g. painted since it was computed) use their nearest yarn.
@@ -558,7 +574,6 @@ function refreshYarnMapping() {
     for (const color of [...project.palette, ...previous.keys()]) {
         if (!yarnMap.has(color) && yarnMap.has(color.toLowerCase())) yarnMap.set(color, yarnMap.get(color.toLowerCase()));
     }
-    yarnPaletteKey = project.palette.join();
     // Adding a color can reassign other colors' yarns, so repaint whenever anything moved.
     if (previous.size !== yarnMap.size || [...yarnMap].some(([color, yarn]) => previous.get(color) !== yarn)) {
         paintedTiles = null;
@@ -588,7 +603,6 @@ function setYarnLine(name) {
         : name ? yarnLines.find(line => line.name === name) || null : null;
     yarnMap = new Map();
     yarnMatch = null;
-    yarnPaletteKey = '';
     $('yarn-current').textContent = yarnLine ? yarnLine.name : 'Original colors';
     $('yarn-toggle').title = yarnLine ? `Previewing yarn line ${yarnLine.name}` : 'Yarn match - showing original colors';
     $('yarn-menu').toggleAttribute('data-previewing', Boolean(yarnLine));
@@ -601,6 +615,9 @@ function setYarnLine(name) {
         paintedTiles = null;
         render();
     }
+    if (yarnLine) {
+        selected = selected ? displayColor(selected) : shadesFor(yarnLine)[0]?.color || null;
+    } else if (project && !project.palette.includes(selected)) selected = project.palette[0] || null;
     renderPalette();
 }
 
@@ -705,10 +722,6 @@ createYarnDialog({
     }
 });
 
-const yarnColorDialog = createYarnColorDialog({
-    loadLines: loadYarnLines, getLine: () => yarnLine?.name || '',
-    add: (color, line) => addPaletteColor(color, line), report
-});
 
 // Sizes the canvas element and workspace for the current zoom without touching the bitmap.
 function layoutCanvas() {
@@ -1148,24 +1161,18 @@ async function newFromImage(image, name) {
     return true;
 }
 
-function addPaletteColor(color, lineName = null) {
-    if (yarnLine && !lineName) {
-        const match = yarnLine.custom ? closestYarn(color, yarnLines) :
-            { yarn: findClosestColor(color, yarnLine.colors), line: yarnLine.name };
-        color = match.yarn;
-        lineName = match.line;
-    }
-    if (lineName && !yarnLines?.some(line => line.name === lineName && line.colors.includes(color))) {
-        throw new Error('Choose a yarn color from the catalog.');
+function addPaletteColor(color) {
+    if (yarnLine) {
+        selected = displayColor(color);
+        renderPalette();
+        placement.refresh();
+        return;
     }
     const existing = project.palette.find(item => item.toLowerCase() === color);
     if (!existing && project.palette.length >= 32) throw new Error('The demo supports up to 32 palette colors per project.');
-    const additions = project.yarnPalette?.additions || [];
-    const pin = Boolean(lineName) && !additions.some(item => item.color === color);
-    if (!existing || pin) {
+    if (!existing) {
         remember(snapshot());
-        if (!existing) project.palette.push(color);
-        if (pin) project.yarnPalette = { line: yarnLine?.name || '', additions: [...additions, { color, line: lineName }] };
+        project.palette.push(color);
         changed();
     }
     selected = existing || color;
@@ -2388,12 +2395,12 @@ $('name').addEventListener('input', () => {
 });
 $('name').addEventListener('blur', () => { if (project) $('name').value = project.name; });
 action('add-color', () => {
-    if (yarnLine) { yarnColorDialog.open(); return; }
+    if (yarnLine) throw new Error('Yarn palettes have a fixed set of colors.');
     const color = $('new-color').value.toLowerCase();
     addPaletteColor(color);
 });
 action('delete-color', () => {
-    if (!project || crop || !selected) return;
+    if (!project || crop || !selected || yarnLine) return;
     const color = selected;
     const index = project.palette.indexOf(color);
     if (index < 0) throw new Error('Select a color in the palette before deleting it.');
@@ -2820,9 +2827,127 @@ action('backup', () => {
     download(new Blob([JSON.stringify(serializeLayers(project))], { type: 'application/json' }), 'pattern.json');
     notify('Project backup downloaded. Keep this file to restore your editable pattern and reference.');
 });
+let exportPattern = null, exportRows = null;
+const exportNames = new Map();
+
+function exportOptions() {
+    return {
+        paper: $('print-paper').value,
+        orientation: $('print-orientation').value,
+        margin: Number($('print-margin').value),
+        target: $('print-size').value === 'pages' ? Number($('print-page-count').value) : null,
+        showLegend: $('print-legend').checked,
+    };
+}
+
+function updatePrintSummary() {
+    $('print-page-count-label').hidden = $('print-size').value !== 'pages';
+    const { paper, orientation, margin, target } = exportOptions();
+    const layout = printLayout(project.cols, project.rows, paper, orientation, margin, target);
+    $('print-summary').textContent = `${layout.count} chart ${layout.count === 1 ? 'page' : 'pages'} (${layout.pagesX} across × ${layout.pagesY} down); up to ${layout.across} columns × ${layout.down} rows per page.${layout.count > 500 ? ' Choose a smaller page count (maximum 500 chart pages).' : ''}`;
+    $('print-chart').disabled = layout.count > 500;
+}
+
+function previewInstructions() {
+    const preview = $('instruction-preview');
+    preview.replaceChildren();
+    for (const row of exportRows.slice(0, 20)) {
+        const line = document.createElement('div');
+        const heading = document.createElement('strong');
+        heading.textContent = `${row.rightToLeft ? '←' : '→'} Row ${row.number} [${row.rightToLeft ? 'RS' : 'WS'}]: `;
+        line.append(heading);
+        for (const [index, part] of row.parts.entries()) {
+            if ($('instruction-key').value === 'name') {
+                line.append(`${index ? ', ' : ''}(${exportNames.get(part.color) || part.color}) x ${part.count}`);
+            } else {
+                const chip = document.createElement('span');
+                chip.className = 'instruction-run';
+                chip.style.backgroundColor = part.color;
+                const channels = [1, 3, 5].map(i => parseInt(part.color.slice(i, i + 2), 16));
+                chip.style.color = (channels[0] * 299 + channels[1] * 587 + channels[2] * 114) / 1000 < 145 ? '#fff' : '#000';
+                chip.title = exportNames.get(part.color) || part.color;
+                chip.textContent = part.count;
+                line.append(chip);
+            }
+        }
+        preview.append(line);
+    }
+}
+
+function updateExportOptions(rebuild = false) {
+    const purpose = $('export-purpose').value;
+    $('export-image-options').hidden = purpose !== 'image';
+    $('export-paper-options').hidden = purpose === 'image';
+    $('export-chart-options').hidden = purpose !== 'print';
+    $('export-instructions-options').hidden = purpose !== 'instructions';
+    $('export-dialog').querySelector('.dialog-message').textContent = '';
+    if (purpose === 'image') return;
+    if (rebuild || !exportPattern) {
+        exportPattern = null;
+        exportRows = null;
+        exportPattern = exportCells(project, $('chart-background').value,
+            yarnLine && $('export-yarn').checked ? displayColor : null);
+    }
+    if (purpose === 'print') {
+        updatePrintSummary();
+        return;
+    }
+    exportRows ||= instructionRows(exportPattern);
+    $('print-instructions').disabled = $('download-instructions').disabled = false;
+    const list = $('instruction-colors');
+    list.replaceChildren();
+    for (const [color, count] of exportPattern.colors) {
+        const label = document.createElement('label');
+        const chip = swatchChip(color);
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.maxLength = 100;
+        input.value = exportNames.get(color) || color;
+        input.setAttribute('aria-label', `Name for ${color}`);
+        input.addEventListener('input', () => {
+            exportNames.set(color, input.value);
+            previewInstructions();
+        });
+        label.append(chip, ` ${color} (${count}) `, input);
+        list.append(label);
+    }
+    previewInstructions();
+}
+
 action('export', () => {
     $('export-dialog').querySelector('.dialog-message').textContent = '';
+    exportPattern = null;
+    exportRows = null;
+    exportNames.clear();
     $('export-dialog').showModal();
+    refreshExportOptions();
+});
+function refreshExportOptions(rebuild = false) {
+    try { updateExportOptions(rebuild); }
+    catch (error) {
+        $('print-chart').disabled = $('print-instructions').disabled = $('download-instructions').disabled = true;
+        report(error);
+    }
+}
+for (const id of ['export-purpose', 'print-paper', 'print-orientation', 'print-margin', 'print-size', 'print-page-count', 'instruction-key']) {
+    $(id).addEventListener('change', () => refreshExportOptions());
+}
+for (const id of ['chart-background', 'export-yarn']) {
+    $(id).addEventListener('change', () => refreshExportOptions(true));
+}
+action('print-chart', () => {
+    const html = chartDocument(project.name, exportPattern, exportNames, exportOptions());
+    printDocument(html);
+    notify('Opening the print dialog. Choose Save as PDF to create a PDF.');
+});
+action('print-instructions', () => {
+    printDocument(instructionDocument(project.name, exportPattern, exportNames, $('instruction-key').value));
+    notify('Opening the print dialog. Choose Save as PDF to create a PDF.');
+});
+action('download-instructions', () => {
+    const html = instructionDocument(project.name, exportPattern, exportNames, $('instruction-key').value);
+    download(new Blob([html], { type: 'text/html;charset=utf-8' }), 'html', `${project.name}-instructions`);
+    notify('Written instructions downloaded as HTML.');
 });
 action('download-image', async () => {
     const scale = Number($('export-scale').value);

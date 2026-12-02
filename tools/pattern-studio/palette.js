@@ -142,19 +142,40 @@ export function matchYarnLine(usage, line) {
 // Ranks every yarn line; ties prefer more usable colors, then the larger line, then name order.
 export function rankYarnLines(usage, lines, limit = 5, additions = []) {
     if (!usage.length) return [];
-    const groups = groupColors(usage);
-    return lines.map(line => additions.length ? matchYarnPalette(usage, lines, line.name, additions) : scoreLine(groups, line))
+    return lines.map(line => matchYarnPalette(usage, lines, line.name, additions))
         .sort((a, b) => b.score - a.score || b.usable - a.usable || b.size - a.size || a.name.localeCompare(b.name))
         .slice(0, limit);
 }
 
 export const CUSTOM_MIX = 'Custom mix';
 
-// Explicit yarn additions keep their own shade even when previewing another line.
+const catalogColors = new WeakMap();
+
+function availableYarnColors(lines) {
+    let colors = catalogColors.get(lines);
+    if (!colors) {
+        colors = new Map();
+        for (const line of lines) for (const color of line.colors) {
+            if (!colors.has(color.toLowerCase())) colors.set(color.toLowerCase(), line.name);
+        }
+        catalogColors.set(lines, colors);
+    }
+    return colors;
+}
+
+// Shades already present in the selected palette stay exact; other colors are substituted.
 export function matchYarnPalette(usage, lines, name, additions = []) {
     const line = name === CUSTOM_MIX ? null : lines.find(line => line.name === name);
     if (name !== CUSTOM_MIX && !line) throw new Error(`Yarn line "${name}" is not available in the catalog.`);
-    const pinned = new Map(additions.map(item => [item.color.toLowerCase(), item]));
+    const available = line ? new Set(line.colors.map(color => color.toLowerCase())) : availableYarnColors(lines);
+    const pinned = new Map();
+    for (const item of usage) {
+        const color = item.color.toLowerCase();
+        if (available.has(color)) {
+            const previous = additions.find(entry => entry.color.toLowerCase() === color);
+            pinned.set(color, { color, line: line?.name || previous?.line || available.get(color) });
+        }
+    }
     const remaining = usage.filter(item => !pinned.has(item.color.toLowerCase()));
     const result = line ? matchYarnLine(remaining, line) : matchCustomMix(remaining, lines);
     for (const item of usage) {
