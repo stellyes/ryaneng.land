@@ -4658,6 +4658,96 @@
         "collection": null
     },
     {
+        "name": "Pomegranate Floral Repeating Border",
+        "file": "borders/pomegranate-floral-repeat-border.png",
+        "preview_width": 45,
+        "preview_height": 60,
+        "tags": ["border", "pomegranate", "tulip", "flower", "floral", "folk", "repeating", "dense"],
+        "type": "border",
+        "repeating": true,
+        "collection": null,
+        "repeat_layout": {
+            "thickness": 50,
+            "cornerSize": 55,
+            "corner": [0, 0, 55, 55],
+            "ornament": {
+                "source": [152, 0, 57, 50],
+                "offset": 0,
+                "depth": 50,
+                "minGap": 0,
+                "maxGap": 2,
+                "dense": true,
+                "separator": { "source": [59, 0, 89, 45], "offset": 2, "depth": 45 }
+            },
+            "edges": [
+                { "source": [213, 0, 1, 1], "offset": 0, "depth": 1, "mode": "stretch" }
+            ]
+        }
+     },
+     {
+        "name": "Tulip Scroll Repeating Border",
+        "file": "borders/tulip-scroll-repeat-border.png",
+        "preview_width": 45,
+        "preview_height": 60,
+        "tags": ["border", "tulip", "scroll", "floral", "folk", "braid", "repeating", "dense"],
+        "type": "border",
+        "repeating": true,
+        "collection": null,
+        "repeat_layout": {
+            "thickness": 42,
+            "corner": [0, 0, 42, 42],
+            "ornament": {
+                "source": [46, 0, 71, 37],
+                "offset": 5,
+                "depth": 37,
+                "minGap": 0,
+                "maxGap": 2,
+                "dense": true,
+                "separator": { "source": [121, 0, 3, 3], "offset": 26, "depth": 3 },
+                "edgeCuts": [[0, 8, 71, 3]]
+            },
+            "edges": [
+                { "source": [128, 0, 7, 3], "offset": 0, "depth": 3, "mode": "repeat" },
+                { "source": [139, 0, 7, 3], "offset": 8, "depth": 3, "mode": "repeat" }
+            ]
+        }
+     },
+     {
+        "name": "Leaf Scroll Repeating Border",
+        "file": "borders/leaf-scroll-repeat-border.png",
+        "preview_width": 45,
+        "preview_height": 60,
+        "tags": ["border", "leaf", "scroll", "vine", "flower", "floral", "repeating", "dense"],
+        "type": "border",
+        "repeating": true,
+        "collection": null,
+        "repeat_layout": {
+            "thickness": 40,
+            "cornerSize": 44,
+            "longSideOverlap": 6,
+            "corner": [0, 0, 44, 44],
+            "gapFill": {
+                "source": [166, 0, 13, 12],
+                "offset": 15,
+                "depth": 12,
+                "overlap": 0
+            },
+            "ornament": {
+                "source": [48, 0, 58, 31],
+                "offset": 4,
+                "depth": 31,
+                "minGap": 0,
+                "maxGap": 2,
+                "dense": true,
+                "separator": { "source": [110, 0, 41, 33], "offset": 3, "depth": 33 }
+            },
+            "edges": [
+                { "source": [155, 0, 2, 2], "offset": 0, "depth": 2, "mode": "repeat" },
+                { "source": [161, 0, 1, 1], "offset": 38, "depth": 1, "mode": "stretch" }
+            ]
+        }
+     },
+     {
         "name": "Rose Repeating Border",
         "file": "borders/rose-repeat-border.png",
         "preview_width": 45,

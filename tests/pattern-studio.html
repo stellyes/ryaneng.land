@@ -511,6 +511,174 @@ try {
         assert(entries.length > 0 && entries.every(entry => ['ornament', 'border'].includes(entry.type)),
             'Asset manifest loads supported categories and metadata');
         const first = entries[0], source = await loadAsset(first.file);
+        for (const file of ['pomegranate-floral', 'tulip-scroll', 'leaf-scroll']) {
+            const entry = entries.find(entry => entry.file === `borders/${file}-repeat-border.png`);
+            const source = await loadAsset(entry.file), layout = entry.repeat_layout;
+            const thickness = layout.thickness, corner = layout.cornerSize ?? thickness;
+            const unit = layout.ornament.source[2], separator = layout.ornament.separator.source[2];
+            const cycle = unit + separator;
+            const width = corner * 2 + unit * 2 + separator, height = width + cycle;
+            const frame = resizeBorder(createAsset(entry, source, thickness, '#123456'), width, height);
+            const plan = repeatingBorderPlan(layout, width, height, thickness);
+            assert(plan.sides.every((side, i) => side.ornaments.gap === 0 &&
+                side.ornaments.count === (i % 2 ? 3 : 2) &&
+                side.ornaments.separators.length === (i % 2 ? 2 : 1)),
+                `${entry.name} densely fills native cycle lengths with complete alternating groups`);
+            const pixels = rasterAsset(frame), grid = new Set(pixels.map(([x, y]) => `${x},${y}`));
+            const intact = plan.sides.every(side => {
+                const [a, b, c, d, e, f] = side.matrix;
+                return [
+                    ...side.ornaments.starts.map(start => ({ start, piece: layout.ornament })),
+                    ...side.ornaments.separators.map(start => ({ start, piece: layout.ornament.separator })),
+                ].every(({ start, piece }) => {
+                    const [sx, sy, sw, sh] = piece.source;
+                    for (let y = 0; y < sh; y++) for (let x = 0; x < sw; x++) {
+                        if (source.pixelGrid[sy + y][sx + x] !== '1') continue;
+                        const px = start + x + .5, py = piece.offset + y + .5;
+                        if (!grid.has(`${Math.floor(a * px + c * py + e)},${Math.floor(b * px + d * py + f)}`)) return false;
+                    }
+                    return true;
+                });
+            });
+            assert(intact, `${entry.name} preserves every ornamental stitch on all four rotated sides`);
+            assert(source.pixelGrid.slice(0, corner).every((row, y) => [...row.slice(0, corner)]
+                .every((cell, x) => grid.has(`${x},${y}`) === (cell === '1'))) &&
+                pixels.every(([x, y]) => x >= 0 && y >= 0 && x < width && y < height &&
+                    (x < corner || x >= width - corner || y < corner || y >= height - corner)),
+                `${entry.name} keeps its full corner artwork and an empty, unpainted center`);
+            const longer = resizeBorder(frame, width + cycle, height + cycle);
+            const longerPlan = repeatingBorderPlan(layout, longer.width, longer.height, thickness);
+            const longerPixels = new Set(rasterAsset(longer).map(([x, y]) => `${x},${y}`));
+            assert(longer.borderThickness === thickness &&
+                longerPlan.sides.every((side, i) => side.ornaments.count === plan.sides[i].ornaments.count + 1 &&
+                    side.ornaments.separators.length === plan.sides[i].ornaments.separators.length + 1) &&
+                Array.from({ length: corner }, (_, y) => y).every(y =>
+                    Array.from({ length: corner }, (_, x) => x).every(x =>
+                        grid.has(`${x},${y}`) === longerPixels.has(`${x},${y}`))),
+                `${entry.name} grows by whole motif pairs without changing thickness or corner cells`);
+            let spacingValid = true;
+            for (let length = 0; length <= 500; length++) {
+                const side = repeatingBorderPlan(layout, corner * 2 + length, height, thickness).sides[0];
+                const intervals = [
+                    ...side.ornaments.starts.map(start => [start, unit, false]),
+                    ...side.ornaments.separators.map(start => [start, separator, false]),
+                    ...side.fillers.map(fill => [fill.start, fill.width, true]),
+                ].sort((a, b) => a[0] - b[0]);
+                const overlap = length >= height - corner * 2 ? layout.longSideOverlap ?? 0 : 0;
+                spacingValid &&= intervals.every(([start, span, filler], i) => start >= -1e-8 &&
+                    start + span <= length + 1e-8 &&
+                    (!i || start >= intervals[i - 1][0] + intervals[i - 1][1] -
+                        (filler || intervals[i - 1][2] ? 0 : overlap) - 1e-8) &&
+                    Math.abs(start + intervals.at(-1 - i)[0] + span - length) < 1e-8);
+            }
+            assert(spacingValid, `${entry.name} keeps symmetric whole motifs within its overlap limit at every side length from 0 to 500 cells`);
+            const saved = JSON.parse(JSON.stringify(frame));
+            validateAsset(saved);
+            const doubled = setBorderThickness(resizeBorder(frame, width * 2, height * 2), thickness * 2);
+            const doubledGrid = new Set(rasterAsset(doubled).map(([x, y]) => `${x},${y}`));
+            const doubledPlan = repeatingBorderPlan(layout, doubled.width, doubled.height, doubled.borderThickness);
+            const smaller = setBorderThickness(frame, Math.floor(thickness / 2));
+            assert(JSON.stringify(rasterAsset(saved)) === JSON.stringify(pixels) &&
+                source.pixelGrid.slice(0, corner).every((row, y) => [...row.slice(0, corner)].every((cell, x) =>
+                    [0, 1].every(dy => [0, 1].every(dx =>
+                        doubledGrid.has(`${x * 2 + dx},${y * 2 + dy}`) === (cell === '1'))))) &&
+                doubledPlan.sides.every((side, i) => side.unit === plan.sides[i].unit * 2 &&
+                    side.ornaments.count === plan.sides[i].ornaments.count) &&
+                smaller.width === width && smaller.height === height && rasterAsset(smaller).length > 0 &&
+                assetThumbnail(source).querySelector('path').getAttribute('d').length > 0,
+                `${entry.name} survives saving, renders its library thumbnail, and scales its complete pixel artwork`);
+            if (layout.gapFill) {
+                const spaced = { ...createAsset(entry, source, thickness, '#123456'),
+                    repeatLayout: { ...layout, longSideOverlap: 0 } };
+                const spacedPlan = repeatingBorderPlan(spaced.repeatLayout, spaced.width, spaced.height, thickness);
+                const spacedGrid = new Set(rasterAsset(spaced).map(([x, y]) => `${x},${y}`));
+                const [sx, sy, sw, sh] = layout.gapFill.source;
+                assert(spacedPlan.sides[1].fillers.length > 0 && spacedPlan.sides.every(side => {
+                    const occupied = side.unit * side.ornaments.count +
+                        side.separatorUnit * side.ornaments.separators.length +
+                        side.fillers.reduce((sum, fill) => sum + fill.width, 0);
+                    return occupied / side.length >= .85 && side.fillers.every(fill => {
+                        const [a, b, c, d, e, f] = side.matrix;
+                        for (let y = 0; y < sh; y++) for (let x = 0; x < sw; x++) {
+                            if (source.pixelGrid[sy + y][sx + x] !== '1') continue;
+                            const px = Math.round(fill.start) + x + .5, py = layout.gapFill.offset + y + .5;
+                            if (!spacedGrid.has(`${Math.floor(a * px + c * py + e)},${Math.floor(b * px + d * py + f)}`)) return false;
+                        }
+                        return true;
+                    });
+                }), 'Leafy border fills at least 85% of spaced sides with intact, nonoverlapping decorative groups');
+                rejects(() => validateRepeatLayout({ ...layout,
+                    gapFill: { ...layout.gapFill, source: [source.viewBox[2], 0, sw, sh] } }, source.viewBox),
+                    'Corner gap-fill artwork must fit inside the saved pixel atlas');
+                rejects(() => validateRepeatLayout({ ...layout,
+                    gapFill: { ...layout.gapFill, offset: thickness } }),
+                    'Corner gap-fill depth cannot escape the border band');
+                rejects(() => validateRepeatLayout({ ...layout,
+                    gapFill: { ...layout.gapFill, overlap: sw } }),
+                    'Corner gap-fill overlap cannot consume a whole blossom');
+                rejects(() => repeatingBorderPlan({ ...layout,
+                    gapFill: { ...layout.gapFill, depth: .001 } }, spaced.width, spaced.height, thickness),
+                    'Corner gap-fill allocation is bounded across all gaps on a side');
+            }
+            if (layout.longSideOverlap) {
+                const compact = createAsset(entry, source, thickness, '#123456');
+                const compactPlan = repeatingBorderPlan(layout, compact.width, compact.height, thickness);
+                const previousLayout = { ...layout, longSideOverlap: 0 };
+                const previousPlan = repeatingBorderPlan(previousLayout, compact.width, compact.height, thickness);
+                assert(compactPlan.sides[1].ornaments.count === 3 &&
+                    compactPlan.sides[1].ornaments.separators.length === 2 &&
+                    previousPlan.sides[1].ornaments.count + previousPlan.sides[1].ornaments.separators.length === 3 &&
+                    compactPlan.sides[1].ornaments.gap >= -layout.longSideOverlap &&
+                    JSON.stringify(compactPlan.sides[0]) === JSON.stringify(previousPlan.sides[0]) &&
+                    compactPlan.sides[1].unit === previousPlan.sides[1].unit,
+                    `${entry.name} increases long-side groups from three to five without changing short sides or motif size`);
+                const compactGrid = new Set(rasterAsset(compact).map(([x, y]) => `${x},${y}`));
+                assert(compactPlan.sides.every(side => {
+                    const [a, b, c, d, e, f] = side.matrix;
+                    return [
+                        ...side.ornaments.starts.map(start => ({ start, piece: layout.ornament })),
+                        ...side.ornaments.separators.map(start => ({ start, piece: layout.ornament.separator })),
+                    ].every(({ start, piece }) => {
+                        const [sx, sy, sw, sh] = piece.source;
+                        for (let y = 0; y < sh; y++) for (let x = 0; x < sw; x++) {
+                            if (source.pixelGrid[sy + y][sx + x] !== '1') continue;
+                            const px = Math.round(start) + x + .5, py = piece.offset + y + .5;
+                            if (!compactGrid.has(`${Math.floor(a * px + c * py + e)},${Math.floor(b * px + d * py + f)}`)) return false;
+                        }
+                        return true;
+                    });
+                }), `${entry.name} stamps every stitch of the closer groups without clipping or erasing either motif`);
+                const landscape = repeatingBorderPlan(layout, compact.height, compact.width, thickness);
+                const twice = repeatingBorderPlan(layout, compact.width * 2, compact.height * 2, thickness * 2);
+                assert(landscape.sides[0].ornaments.count === compactPlan.sides[1].ornaments.count &&
+                    landscape.sides[1].ornaments.count === compactPlan.sides[0].ornaments.count &&
+                    twice.sides[1].ornaments.gap === compactPlan.sides[1].ornaments.gap * 2 &&
+                    twice.sides[1].ornaments.starts.every((start, i) => start === compactPlan.sides[1].ornaments.starts[i] * 2),
+                    `${entry.name} follows the longest edges in landscape and scales the allowed overlap with thickness`);
+                rejects(() => validateRepeatLayout({ ...layout, longSideOverlap: Math.min(unit, separator) }),
+                    'Long-side overlap cannot consume either complete motif');
+                rejects(() => validateRepeatLayout({ ...layout, longSideOverlap: -1 }),
+                    'Negative long-side overlap is rejected');
+            } else if (file === 'pomegranate-floral') {
+                const original = createAsset(entry, source, thickness, '#123456');
+                const originalPlan = repeatingBorderPlan(layout, original.width, original.height, thickness);
+                assert(originalPlan.sides[0].ornaments.count === 0 &&
+                    originalPlan.sides[0].ornaments.separators.length === 2 &&
+                    originalPlan.sides[1].ornaments.count === 1 &&
+                    originalPlan.sides[1].ornaments.separators.length === 2 &&
+                    originalPlan.sides.every(side => side.ornaments.gap > 0),
+                    'Pomegranate border restores its original nonoverlapping spacing and three long-side groups');
+            } else {
+                const original = createAsset(entry, source, thickness, '#123456');
+                const originalPlan = repeatingBorderPlan(layout, original.width, original.height, thickness);
+                assert(originalPlan.sides[0].ornaments.count === 2 &&
+                    originalPlan.sides[0].ornaments.separators.length === 3 &&
+                    originalPlan.sides[1].ornaments.count === 3 &&
+                    originalPlan.sides[1].ornaments.separators.length === 4 &&
+                    originalPlan.sides.every(side => side.ornaments.gap > 0),
+                    'Tulip border retains its original separated repeats on both short and long sides');
+            }
+        }
         const rose = entries.find(entry => entry.file === 'borders/rose-repeat-border.png');
         const roseSource = await loadAsset(rose.file);
         const roseFrame = resizeBorder(createAsset(rose, roseSource, 39, '#123456'), 265, 341);

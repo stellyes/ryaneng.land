@@ -83,6 +83,47 @@ Provisioning does not migrate assets or change this local library.
     rectangle even when gaps are added. There is no native-thickness cap.
     At 39 cells thick, each frame dimension must be at least 113 cells to fit
     a complete motif and the turn; smaller frames require thinner borders.
+  - Three additional **dense folk borders** reconstruct the stitch artwork in
+    the supplied JPEG charts. These are monochrome transparent pixel atlases,
+    not embedded scans or smoothed traces. JPEG compression and the small third
+    reference make these stitch-grid reconstructions rather than pixel-exact
+    originals. Chart paper, numbering and center watermarks are not artwork.
+    Find them under **SVG > Asset library > Borders**:
+    - **Pomegranate Floral Repeating Border**, from `download (2).jpg`:
+      50-cell thickness, 55-cell corners holding the checker fruit and paired
+      tulips. The 89-cell floral/fruit spray alternates with the complete
+      57-cell vase-and-scroll medallion. Both fruit clusters and all flowers
+      stay together; a continuous outer rail joins the fixed corners.
+      Groups retain the original nonoverlapping spacing, with three main
+      groups on each default long edge.
+    - **Tulip Scroll Repeating Border**, from `download2.jpg`: 42-cell
+      thickness, braided corner rails, a complete 71 x 37 tulip/scroll motif
+      at depth 5, and small cross separators. The inner braid is interrupted
+      under each tulip, rather than drawn through its scrollwork.
+      The scattered crosses in the reference's center are not tiled into the
+      working area.
+    - **Leaf Scroll Repeating Border**, from `download (1).jpg`: 40-cell
+      thickness, extended 44-cell leafy scroll corners, a 58-cell flowering
+      vine group alternating with a 41-cell central flower medallion, a
+      repeating outer picket and a continuous inner rail. Complete 13 x 12
+      blossoms from the same reference fill spare gaps without overlapping
+      the main motifs. Main groups on long sides may overlap by up to six
+      source cells, increasing the default long edge from three to five groups.
+    - All three use the existing `ornament.dense` sequence rules, zero minimum
+      gap and a two-source-cell preferred maximum gap. The planner chooses the
+      most densely occupied complete alternating sequence, which may begin
+      with either motif. Short sides use whichever complete groups fit;
+      corners and rails are retained even when neither group can fit.
+      If preserving a whole motif requires a larger gap, fidelity wins over
+      the preferred gap. These are reusable four-sided frames, not fixed-aspect
+      copies of the reference layouts. Opposite sides have matching counts.
+      Resizing changes repeats and symmetric spacing, never motif proportions;
+      thickness changes uniformly scale every section with nearest-neighbor
+      sampling. There is no native-thickness cap.
+      The Pomegranate and Tulip designs keep nonoverlapping repeat spacing.
+    - Atlas coordinates and repeat rules are in `assets/ornaments/index.json`;
+      the PNGs live in `assets/ornaments/borders/`. As with other pixel borders,
+      the layer saves its grid and recipe, so projects remain self-contained.
   - `repeat_layout` is a configurable recipe, not automatic image recognition:
     - `thickness`: source border thickness in stitch cells (1-500).
     - Optional `maxThickness`: maximum physical border thickness in cells.
@@ -144,6 +185,21 @@ Provisioning does not migrate assets or change this local library.
       its four-cell tile, matching the reference after the middle flower.
       Omit `ornament` for geometric-only borders. Different corner/strip/motif
       designs can share the renderer by changing recipe rectangles and gaps.
+    - Corner-based recipes can also declare `gapFill` with `source`, `offset`,
+      `depth` and `overlap`, as for perimeter borders. Fillers are placed only
+      after whole ornaments and separators have been positioned. They scale
+      with thickness, remain inside the available side length, and never
+      require clipping a main motif. Use zero overlap for strictly disjoint
+      fillers; gaps smaller than a full filler remain empty. There is a limit
+      of 8,192 fillers per side.
+    - Optional `longSideOverlap` permits bounded overlap between complete
+      alternating groups on the longest two edges (all four for square frames).
+      It requires `ornament.dense`, a separator and zero `minGap`, and must be
+      smaller than either group's width. Overlap is used only when it fits more
+      main groups than the original spacing; equally many groups retain their
+      original spacing. Corners, motif sizes and shorter-edge spacing remain
+      unchanged. The limit scales with thickness and persists in saved layers.
+      Re-add an existing border from the library to pick up a revised recipe.
     - Source rectangles use original viewBox units (one unit per cell for PNG
       grids; SVG units for vector assets). Offsets, depths and gaps use source stitch
       cells and scale with thickness. Invalid/out-of-bounds recipes and excessive

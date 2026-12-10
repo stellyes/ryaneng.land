@@ -443,6 +443,10 @@ export function rasterAsset(asset) {
             if (ornament) for (const start of side.ornaments.starts) {
                 section(ornament.source, start, ornament.offset * plan.scale, side.unit, ornament.depth * plan.scale);
             }
+            const fill = asset.repeatLayout.gapFill;
+            for (const filler of side.fillers) {
+                section(fill.source, filler.start, fill.offset * plan.scale, filler.width, fill.depth * plan.scale);
+            }
             ctx.restore();
         }
     } else if (asset.borderBase) {

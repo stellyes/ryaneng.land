@@ -2,6 +2,12 @@ const rectValid = rect => Array.isArray(rect) && rect.length === 4 &&
     rect.every(Number.isFinite) && rect[0] >= 0 && rect[1] >= 0 &&
     rect[2] > 0 && rect[3] > 0 && rect.every(value => value <= 10000000);
 
+const gapFillValid = (fill, depth) => fill && rectValid(fill.source) &&
+    Number.isFinite(fill.offset) && fill.offset >= 0 &&
+    Number.isFinite(fill.depth) && fill.depth > 0 && fill.offset + fill.depth <= depth &&
+    Number.isFinite(fill.overlap) && fill.overlap >= 0 &&
+    fill.overlap < fill.source[2] / fill.source[3] * fill.depth;
+
 export function validateRepeatLayout(layout, viewBox = null) {
     if (layout?.perimeterRepeat !== undefined) {
         if (!Number.isFinite(layout.thickness) || layout.thickness < 1 || layout.thickness > 500 ||
@@ -9,12 +15,7 @@ export function validateRepeatLayout(layout, viewBox = null) {
             !Number.isFinite(layout.cornerOverlap) || layout.cornerOverlap < 0 || layout.cornerOverlap >= layout.thickness ||
             (layout.motifOverlap !== undefined && (!Number.isFinite(layout.motifOverlap) ||
                 layout.motifOverlap < 0 || layout.motifOverlap >= layout.perimeterRepeat[2])) ||
-            (layout.gapFill !== undefined && (!layout.gapFill || !rectValid(layout.gapFill.source) ||
-                !Number.isFinite(layout.gapFill.offset) || layout.gapFill.offset < 0 ||
-                !Number.isFinite(layout.gapFill.depth) || layout.gapFill.depth <= 0 ||
-                layout.gapFill.offset + layout.gapFill.depth > layout.thickness - layout.innerEdge ||
-                !Number.isFinite(layout.gapFill.overlap) || layout.gapFill.overlap < 0 ||
-                layout.gapFill.overlap >= layout.gapFill.source[2] / layout.gapFill.source[3] * layout.gapFill.depth)) ||
+            (layout.gapFill !== undefined && !gapFillValid(layout.gapFill, layout.thickness - layout.innerEdge)) ||
             !Number.isInteger(layout.innerEdge) || layout.innerEdge < 1 || layout.innerEdge >= layout.thickness ||
             (layout.maxThickness !== undefined && (!Number.isInteger(layout.maxThickness) ||
                 layout.maxThickness < 1 || layout.maxThickness > 500))) {
@@ -36,6 +37,7 @@ export function validateRepeatLayout(layout, viewBox = null) {
         !rectValid(layout.corner) ||
         (layout.cornerSize !== undefined && (!Number.isFinite(layout.cornerSize) ||
             layout.cornerSize < layout.thickness || layout.cornerSize > 1000)) ||
+        (layout.gapFill !== undefined && !gapFillValid(layout.gapFill, layout.thickness)) ||
         !Array.isArray(layout.edges) || !layout.edges.length || layout.edges.length > 8 ||
         layout.edges.some(edge => !edge || !rectValid(edge.source) || !['repeat', 'stretch'].includes(edge.mode) ||
             !Number.isFinite(edge.offset) || edge.offset < 0 || !Number.isFinite(edge.depth) ||
@@ -64,6 +66,14 @@ export function validateRepeatLayout(layout, viewBox = null) {
         throw new Error('Invalid repeating border recipe.');
     }
     const cuts = layout.ornament?.edgeCuts ?? [];
+    if (layout.longSideOverlap !== undefined && (!Number.isFinite(layout.longSideOverlap) ||
+        layout.longSideOverlap < 0 || !layout.ornament?.dense || !layout.ornament.separator ||
+        layout.ornament.minGap !== 0 || layout.nativeRepeat !== undefined ||
+        layout.longSideOverlap >= Math.min(
+            layout.ornament.source[2] / layout.ornament.source[3] * layout.ornament.depth,
+            layout.ornament.separator.source[2] / layout.ornament.separator.source[3] * layout.ornament.separator.depth))) {
+        throw new Error('Long-side overlap requires a dense alternating sequence and must be smaller than either motif.');
+    }
     if (layout.nativeRepeat !== undefined && (!rectValid(layout.nativeRepeat) ||
         !layout.ornament?.separator || layout.ornament.minGap !== 0 ||
         Math.abs(layout.nativeRepeat[2] / layout.nativeRepeat[3] * layout.thickness -
@@ -82,6 +92,7 @@ export function validateRepeatLayout(layout, viewBox = null) {
         const rectangles = [layout.corner, ...layout.edges.map(edge => edge.source),
             ...(layout.ornament ? [layout.ornament.source] : []),
             ...(layout.ornament?.separator ? [layout.ornament.separator.source] : []),
+            ...(layout.gapFill ? [layout.gapFill.source] : []),
             ...(layout.nativeRepeat ? [layout.nativeRepeat] : [])];
         if (rectangles.some(rect => rect[0] < x || rect[1] < y ||
             rect[0] + rect[2] > x + w || rect[1] + rect[3] > y + h)) {
@@ -102,10 +113,36 @@ export function repeatSpacing(length, unit, minGap, maxGap) {
     return { count, gap, starts: Array.from({ length: count }, (_, i) => gap + i * (unit + gap)) };
 }
 
-export function sequenceSpacing(length, unit, separator, minGap, maxGap, dense = false) {
-    if (![length, unit, separator, minGap, maxGap].every(Number.isFinite) || length < 0 ||
-        unit <= 0 || separator <= 0 || minGap < 0 || maxGap < minGap) {
+export function sequenceSpacing(length, unit, separator, minGap, maxGap, dense = false, overlap = 0) {
+    if (![length, unit, separator, minGap, maxGap, overlap].every(Number.isFinite) || length < 0 ||
+        unit <= 0 || separator <= 0 || minGap < 0 || maxGap < minGap ||
+        overlap < 0 || overlap >= Math.min(unit, separator) || overlap > 0 && (!dense || minGap !== 0)) {
         throw new Error('Invalid border sequence spacing.');
+    }
+    if (overlap > 0) {
+        let best = sequenceSpacing(length, unit, separator, minGap, maxGap, dense);
+        const baselineCount = best.count + best.separators.length;
+        let bestCount = baselineCount, bestPacked = 0;
+        const step = unit + separator - overlap * 2;
+        for (const primaryEnds of [false, true]) {
+            const count = Math.floor((length + (primaryEnds ? separator - overlap * 2 : -separator) + 1e-8) / step);
+            if (count < 1 || primaryEnds && length < unit) continue;
+            if (count > 8192) throw new Error('Border has too many ornamental repeats. Increase thickness or simplify the recipe.');
+            const separators = primaryEnds ? count - 1 : count + 1;
+            const total = count + separators, packed = count * unit + separators * separator;
+            if (total <= baselineCount || total < bestCount || total === bestCount && packed <= bestPacked) continue;
+            const gap = (length - packed) / (packed > length ? total - 1 : total + 1);
+            const starts = [], secondary = [];
+            let position = Math.max(0, gap);
+            for (let i = 0; i < total; i++) {
+                const primary = (i % 2 === 0) === primaryEnds;
+                (primary ? starts : secondary).push(position);
+                position += (primary ? unit : separator) + gap;
+            }
+            best = { count, gap, starts, separators: secondary };
+            bestCount = total; bestPacked = packed;
+        }
+        return best;
     }
     if (length < separator) return { count: 0, gap: length / 2, starts: [], separators: [] };
     const minimum = Math.max(0, Math.ceil((length - separator - 2 * maxGap) / (unit + separator + 2 * maxGap)));
@@ -139,6 +176,26 @@ export function sequenceSpacing(length, unit, separator, minGap, maxGap, dense =
         separators: Array.from({ length: count + 1 }, (_, i) => gap + i * step) };
 }
 
+function gapFillPlan(length, intervals, fill, scale) {
+    if (!fill) return [];
+    intervals.sort((a, b) => a[0] - b[0]);
+    const unit = fill.source[2] / fill.source[3] * fill.depth * scale;
+    const ends = [0, ...intervals.map(([start, width]) => start + width)];
+    const starts = [...intervals.map(([start]) => start), length];
+    const fillers = [];
+    for (let i = 0; i < starts.length; i++) {
+        if (starts[i] - ends[i] <= 1e-8) continue;
+        const left = Math.max(0, ends[i] - fill.overlap * scale);
+        const right = Math.min(length, starts[i] + fill.overlap * scale);
+        const spacing = repeatSpacing(right - left, unit, 0, 0);
+        if (fillers.length + spacing.count > 8192) {
+            throw new Error('Border has too many gap-fill ornaments. Increase thickness or simplify the recipe.');
+        }
+        for (const start of spacing.starts) fillers.push({ start: left + start, width: unit });
+    }
+    return fillers;
+}
+
 export function repeatingBorderPlan(layout, width, height, thickness) {
     validateRepeatLayout(layout);
     const scale = thickness / layout.thickness;
@@ -163,20 +220,8 @@ export function repeatingBorderPlan(layout, width, height, thickness) {
             side.unit = unit;
             side.ornaments = { count, gap, starts: Array.from({ length: count }, (_, i) =>
                 count === 1 ? (side.length - unit) / 2 : i * (unit + gap)) };
-            side.fillers = [];
-            if (layout.gapFill) {
-                const fill = layout.gapFill;
-                const fillUnit = fill.source[2] / fill.source[3] * fill.depth * scale;
-                const ends = [0, ...side.ornaments.starts.map(start => start + unit)];
-                const starts = [...side.ornaments.starts, side.length];
-                for (let i = 0; i < starts.length; i++) {
-                    if (starts[i] - ends[i] <= 1e-8) continue;
-                    const left = Math.max(0, ends[i] - fill.overlap * scale);
-                    const right = Math.min(side.length, starts[i] + fill.overlap * scale);
-                    const spacing = repeatSpacing(right - left, fillUnit, 0, 0);
-                    for (const start of spacing.starts) side.fillers.push({ start: left + start, width: fillUnit });
-                }
-            }
+            side.fillers = gapFillPlan(side.length,
+                side.ornaments.starts.map(start => [start, unit]), layout.gapFill, scale);
         }
         return { scale, thickness, cornerSize: thickness, corners: [], sides };
     }
@@ -200,11 +245,17 @@ export function repeatingBorderPlan(layout, width, height, thickness) {
         const unit = ornament ? ornament.source[2] / ornament.source[3] * ornament.depth * scale : 0;
         const separator = ornament?.separator;
         side.separatorUnit = separator ? separator.source[2] / separator.source[3] * separator.depth * scale : 0;
+        const overlap = side.length === Math.max(width, height) - cornerSize * 2
+            ? (layout.longSideOverlap ?? 0) * scale : 0;
         side.ornaments = separator ? sequenceSpacing(side.length, unit, side.separatorUnit,
-            ornament.minGap * scale, ornament.maxGap * scale, ornament.dense) : ornament ?
+            ornament.minGap * scale, ornament.maxGap * scale, ornament.dense, overlap) : ornament ?
             repeatSpacing(side.length, unit, ornament.minGap * scale, ornament.maxGap * scale) :
             { count: 0, gap: 0, starts: [] };
         side.unit = unit;
+        side.fillers = gapFillPlan(side.length, [
+            ...side.ornaments.starts.map(start => [start, unit]),
+            ...(side.ornaments.separators ?? []).map(start => [start, side.separatorUnit]),
+        ], layout.gapFill, scale);
     }
     return { scale, thickness, cornerSize, corners, sides };
 }
