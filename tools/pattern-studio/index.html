@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ryan's Pattern Studio</title>
+  <link rel="stylesheet" href="../../style.css">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <section class="small-screen">
+    <h1>A little more room to stitch.</h1>
+    <p>I only enable Pattern Studio for larger screens. Please use a tablet or computer to use this.</p>
+    <a class="small-screen-back" href="../../code.html">Back to Code</a>
+  </section>
+  <main id="studio">
+    <header>
+      <div><a class="back" href="../../code.html">&larr; Back to Code</a><h1>Pattern Studio</h1></div>
+          <p id="message" role="status" aria-live="polite"></p>
+
+      <details id="canvas-menu" hidden>
+        <summary id="canvas-toggle">Canvas</summary>
+        <div class="canvas-actions" role="group" aria-label="Canvas edits">
+          <button id="add-col-left" type="button"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg>Add column left</button>
+          <button id="add-col-right" type="button"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg>Add column right</button>
+          <button id="add-cols" type="button"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v12M2 8h12"/></svg>Add multiple columns&hellip;</button>
+          <hr>
+          <button id="add-row-above" type="button"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3 10 5-5 5 5"/></svg>Add row above</button>
+          <button id="add-row-below" type="button"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3 6 5 5 5-5"/></svg>Add row below</button>
+          <button id="add-rows" type="button"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v12M2 8h12"/></svg>Add multiple rows&hellip;</button>
+          <hr>
+          <button id="mirror-horizontal" type="button"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 8h14M4 5 1 8l3 3m8-6 3 3-3 3"/></svg>Mirror horizontal</button>
+          <button id="mirror-vertical" type="button"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1v14M5 4l3-3 3 3m-6 8 3 3 3-3"/></svg>Mirror vertical</button>
+          <button id="rotate-right" type="button"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.5-3.5M13 2v3h-3"/></svg>Rotate right</button>
+          <button id="rotate-left" type="button"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8a5 5 0 1 0 1.5-3.5M3 2v3h3"/></svg>Rotate left</button>
+        </div>
+      </details>
+      <details id="layer-menu" hidden>
+        <summary id="layer-toggle">Layer</summary>
+        <div class="canvas-actions layer-actions" role="group" aria-label="Selected layer edits">
+          <button id="layer-mirror-horizontal" type="button" title="Mirror each selected layer left to right in place"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 8h14M4 5 1 8l3 3m8-6 3 3-3 3"/></svg>Mirror horizontal</button>
+          <button id="layer-mirror-vertical" type="button" title="Mirror each selected layer top to bottom in place"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1v14M5 4l3-3 3 3m-6 8 3 3 3-3"/></svg>Mirror vertical</button>
+          <button id="layer-rotate-right" type="button" title="Rotate each selected layer 90 degrees clockwise around its center"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.5-3.5M13 2v3h-3"/></svg>Rotate right</button>
+          <button id="layer-rotate-left" type="button" title="Rotate each selected layer 90 degrees counterclockwise around its center"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8a5 5 0 1 0 1.5-3.5M3 2v3h3"/></svg>Rotate left</button>
+        </div>
+      </details>
+      <details id="file-menu" hidden>
+        <summary id="file-toggle">File</summary>
+        <div class="file-actions">
+        <button id="back-projects" type="button">Back to projects</button>
+        <button id="backup" type="button" disabled>Download project</button>
+        <button id="export" type="button" disabled class="primary">Export pattern</button>
+        </div>
+      </details>
+    </header>
+    <section class="toolbar" aria-label="Pattern controls">
+      <label class="name-label">Project <input id="name" maxlength="80" value="Untitled pattern" disabled></label>
+      <div class="tool-group" role="group" aria-label="Drawing tools">
+        <span class="tool-control">
+          <button class="icon-button" data-tool="cursor" aria-label="Cursor" aria-pressed="false" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 3 14 10-7 1-3 7z"/></svg></button>
+          <span class="tool-tooltip" aria-hidden="true">Move the selected layer or group of layers.</span>
+        </span>
+        <span class="tool-control">
+          <button class="icon-button" data-tool="paint" aria-label="Paint" aria-pressed="true" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5 5 5M4 20l1-6L16 3a2 2 0 0 1 5 5L10 19zM5 14l5 5"/></svg></button>
+          <span class="tool-tooltip" aria-hidden="true">Brush individual cells or drag to paint a stroke.</span>
+        </span>
+        <span class="tool-control">
+          <button class="icon-button" data-tool="fill" aria-label="Bucket fill" aria-pressed="false" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 10 7-7 9 9-7 7a2 2 0 0 1-3 0l-6-6a2 2 0 0 1 0-3ZM7 2l7 7M4 13h15M20 16s-2 3-2 4a2 2 0 0 0 4 0c0-1-2-4-2-4Z"/></svg></button>
+          <span class="tool-tooltip" aria-hidden="true">Fill a connected area with the selected color.</span>
+        </span>
+        <span class="tool-control">
+          <button class="icon-button" data-tool="erase" aria-label="Eraser" aria-pressed="false" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 13 10-10a2 2 0 0 1 3 0l5 5a2 2 0 0 1 0 3L11 21H8l-5-5a2 2 0 0 1 0-3ZM8 8l8 8M11 21h10"/></svg></button>
+          <span class="tool-tooltip" aria-hidden="true">Remove painted cells with an adjustable brush.</span>
+        </span>
+        <span class="tool-control">
+          <button class="icon-button" data-tool="line" aria-label="Line" aria-pressed="false" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 19 14-14"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="5" r="2"/></svg></button>
+          <span class="tool-tooltip" aria-hidden="true">Draw and adjust a straight pixel line.</span>
+        </span>
+        <span class="tool-control">
+          <button class="icon-button" data-tool="shape" aria-label="Shapes" aria-pressed="false" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="11" height="11"/><circle cx="16" cy="16" r="6"/></svg></button>
+          <span class="tool-tooltip" aria-hidden="true">Place rectangles, ellipses, triangles or stars.</span>
+        </span>
+      </div>
+      <div class="tool-group" role="group" aria-label="Color adjustment tools">
+        <span class="tool-control">
+          <button class="icon-button" data-tool="dodge" aria-label="Dodge" aria-pressed="false" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="5"/><path d="m12 12 8 9M9 1v2M2 8H0M3 2l2 2M15 2l-2 2"/></svg></button>
+          <span class="tool-tooltip" aria-hidden="true">Lighten existing painted pixels.</span>
+        </span>
+        <span class="tool-control">
+          <button class="icon-button" data-tool="burn" aria-label="Burn" aria-pressed="false" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c2 6 7 8 7 13a7 7 0 0 1-14 0c0-3 2-6 4-8 0 4 2 5 3 6 2-3 2-6 0-11Z"/><path d="M10 17h4"/></svg></button>
+          <span class="tool-tooltip" aria-hidden="true">Darken existing painted pixels.</span>
+        </span>
+        <span class="tool-control">
+          <button class="icon-button" data-tool="sponge" aria-label="Sponge" aria-pressed="false" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5c4-3 7 1 11-1 3-2 6 0 7 2v12c-3 3-6-1-10 1-4 2-7 0-8-2Z"/><circle cx="8" cy="9" r="1"/><circle cx="16" cy="8" r="1"/><circle cx="12" cy="14" r="2"/><path d="M6 15h1M17 15h1"/></svg></button>
+          <span class="tool-tooltip" aria-hidden="true">Increase or reduce painted color saturation.</span>
+        </span>
+      </div>
+      <div class="tool-group" role="group" aria-label="SVG tools" data-icon="svg">
+      <span class="tool-control">
+        <button id="asset-library" class="icon-button" aria-label="Asset Library" title="Asset Library"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg></button>
+        <span class="tool-tooltip" aria-hidden="true">Browse and place SVG motifs and repeating borders.</span>
+      </span>
+      <span class="tool-control">
+        <button class="icon-button" data-tool="text" aria-label="Text" aria-pressed="false" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6V3h16v3M12 3v18M8 21h8"/></svg></button>
+        <span class="tool-tooltip" aria-hidden="true">Create or edit a text layer using SVG lettering.</span>
+      </span>
+      </div>
+      <div class="tool-group" role="group" aria-label="Canvas tools">
+        <span class="tool-control">
+          <button class="icon-button" data-tool="move" aria-label="Move" aria-pressed="false" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 12V5a1.5 1.5 0 0 1 3 0v6M11 5V3a1.5 1.5 0 0 1 3 0v8M14 5a1.5 1.5 0 0 1 3 0v7M17 8a1.5 1.5 0 0 1 3 0v7c0 4-2 7-6 7h-1c-2 0-3.5-1-5-3l-4-6a1.5 1.5 0 0 1 2.5-1.7L8 14"/></svg></button>
+          <span class="tool-tooltip" aria-hidden="true">Pan the canvas without moving or painting layers.</span>
+        </span>
+        <span class="tool-control">
+          <button class="icon-button" data-tool="sample" aria-label="Color sampler" aria-pressed="false" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 21 1-5L15 5l4 4L8 20zM13 3l8 8M16 6l3-3a2 2 0 0 1 3 3l-3 3"/></svg></button>
+          <span class="tool-tooltip" aria-hidden="true">Sample a reference color and add it to the palette.</span>
+        </span>
+        <span class="tool-control">
+          <button class="icon-button" id="grid-toggle" aria-label="Grid size" aria-expanded="false" aria-controls="grid-settings" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="1"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/></svg></button>
+          <span class="tool-tooltip" aria-hidden="true">Change the number of cells in the pattern grid.</span>
+        </span>
+        <span class="tool-control">
+          <button class="icon-button" id="crop-start" aria-label="Crop" aria-expanded="false" aria-controls="crop-settings" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2v14a2 2 0 0 0 2 2h14M2 6h14a2 2 0 0 1 2 2v14M10 6h8v8"/></svg></button>
+          <span class="tool-tooltip" aria-hidden="true">Trim the canvas to a chosen area and aspect ratio.</span>
+        </span>
+      </div>
+      <div class="tool-group" role="group" aria-label="Selection and clipboard tools">
+        <span class="tool-control">
+          <button class="icon-button" data-tool="select" aria-label="Select" aria-pressed="false" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path stroke-dasharray="3 3" d="M3 3h18v18H3z"/></svg></button>
+          <span class="tool-tooltip" aria-hidden="true">Select a rectangular area to copy, cut or move.</span>
+        </span>
+        <span class="tool-control">
+          <button class="icon-button" id="copy" aria-label="Copy selection" aria-keyshortcuts="Control+c Meta+c" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="1"/><path d="M16 8V3H3v13h5"/></svg></button>
+          <span class="tool-tooltip" aria-hidden="true">Copy the selected pixels. Ctrl/Cmd+C.</span>
+        </span>
+        <span class="tool-control">
+          <button class="icon-button" id="paste" aria-label="Paste" aria-keyshortcuts="Control+v Meta+v" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5H4v16h16V5h-4"/><rect x="8" y="2" width="8" height="5" rx="1"/><path d="M8 12h8M8 16h8"/></svg></button>
+          <span class="tool-tooltip" aria-hidden="true">Place copied pixels as an editable selection. Ctrl/Cmd+V.</span>
+        </span>
+        <span class="tool-control">
+          <button class="icon-button" id="cut" aria-label="Cut selection" aria-keyshortcuts="Control+x Meta+x" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="6" r="3"/><circle cx="5" cy="18" r="3"/><path d="m7 8 14 13M7 16 21 3"/></svg></button>
+          <span class="tool-tooltip" aria-hidden="true">Copy and remove the selected pixels. Ctrl/Cmd+X.</span>
+        </span>
+      </div>
+      <div class="tool-group" role="group" aria-label="History tools">
+        <span class="tool-control">
+          <button class="icon-button" id="undo" aria-label="Undo" aria-keyshortcuts="Control+z Meta+z" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 10l6 6M3 10h11a7 7 0 0 1 7 7v3"/></svg></button>
+          <span class="tool-tooltip" aria-hidden="true">Reverse the last edit. Ctrl/Cmd+Z.</span>
+        </span>
+        <span class="tool-control">
+          <button class="icon-button" id="redo" aria-label="Redo" aria-keyshortcuts="Control+Shift+z Meta+Shift+z" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 4 6 6-6 6M21 10H10a7 7 0 0 0-7 7v3"/></svg></button>
+          <span class="tool-tooltip" aria-hidden="true">Restore the last undone edit. Ctrl/Cmd+Shift+Z.</span>
+        </span>
+      </div>
+      <label class="check"><input id="reference-toggle" type="checkbox" checked disabled> Reference</label>
+      <label class="check" title="Gridlines appear when cells are at least 6 screen pixels wide and tall."><input id="lines-toggle" type="checkbox" checked disabled> Gridlines</label>
+      <label class="check" title="Snap dragged layers to visible layers and canvas edges or centers within 3% of the canvas size."><input id="snapping-toggle" type="checkbox" checked disabled> Snapping</label>
+    </section>
+    <div class="workspace-area">
+    <aside id="settings-dock" aria-label="Tool settings" hidden>
+    <details id="tools-dock" class="sidebar-panel" open>
+    <summary>Tool options</summary>
+    <div class="tool-panel-body">
+    <div id="tool-placeholder" role="status">No tool selected</div>
+    <section id="object-settings" class="object-settings" aria-label="Drawing and placement controls" hidden>
+      <div id="shape-options">
+        <label>Shape <select id="shape-type"><option value="rectangle">Rectangle</option><option value="ellipse">Circle / Oval</option><option value="triangle">Triangle</option><option value="star">Star</option></select></label>
+        <label>Style <select id="shape-fill"><option value="outline">Outline</option><option value="filled">Filled</option></select></label>
+      </div>
+      <div id="stroke-options" class="stroke-options">
+        <label for="stroke-width"><span id="stroke-label">Brush size</span></label>
+        <input id="stroke-range" type="range" min="1" max="20" step="1" value="1" aria-label="Width slider" aria-controls="stroke-width">
+        <input id="stroke-width" type="number" min="1" max="20" step="1" value="1" aria-describedby="stroke-help">
+        <span id="stroke-help">cells</span>
+      </div>
+      <div id="adjustment-options" hidden>
+        <div class="stroke-options">
+          <label for="adjustment-intensity">Intensity (%)</label>
+          <input id="adjustment-range" type="range" min="0" max="100" step="1" value="50" aria-label="Adjustment intensity slider">
+          <input id="adjustment-intensity" type="number" min="0" max="100" step="1" value="50">
+        </div>
+        <label id="tone-options">Tonal range <select id="tone-range"><option value="shadows">Shadows</option><option value="midtones" selected>Midtones</option><option value="highlights">Highlights</option></select></label>
+        <label id="sponge-options" hidden>Mode <select id="sponge-mode"><option value="saturate">Saturate</option><option value="desaturate">Desaturate</option></select></label>
+        <p class="fine">Adjusts existing painted pixels only. Release and brush again to build the effect.</p>
+      </div>
+      <div id="object-transform">
+        <label>Width <input id="object-width" type="number" min="1" max="2000" step="1" value="1" disabled></label>
+        <label>Height <input id="object-height" type="number" min="1" max="2000" step="1" value="1" disabled></label>
+        <label>Rotation <input id="object-angle" type="number" min="0" max="359" step="1" value="0" disabled> &deg;</label>
+      </div>
+      <div id="placement-actions">
+        <button id="placement-apply" class="primary" disabled>Apply placement</button>
+        <button id="placement-cancel" disabled>Cancel</button>
+      </div>
+      <p id="object-help">Drag on the grid to start. Adjust handles, then click away or Apply to finalize. Enter applies; Escape or Delete cancels.</p>
+    </section>
+    <section id="text-settings" aria-label="Text layer options" hidden>
+      <button id="text-new" type="button" disabled>New text layer</button>
+      <label for="text-content">Text</label>
+      <textarea id="text-content" maxlength="1000" rows="3" spellcheck="false" disabled></textarea>
+      <label id="text-font-label" for="text-font-toggle">Font</label>
+      <select id="text-font" hidden disabled aria-label="Font"></select>
+      <div id="text-font-picker">
+        <button id="text-font-toggle" type="button" aria-labelledby="text-font-label text-font-current" aria-haspopup="listbox" aria-expanded="false" aria-controls="text-font-options" disabled><span id="text-font-current">Choose font</span><span aria-hidden="true">&#9662;</span></button>
+        <div id="text-font-options" role="listbox" aria-labelledby="text-font-label" hidden></div>
+      </div>
+      <label for="text-size">Font size (cells)</label>
+      <input id="text-size" type="number" min="1" max="500" step="1" value="16" disabled>
+      <label for="text-color">Text color</label>
+      <input id="text-color" type="color" value="#000000" disabled>
+      <p class="fine">SVG outlines stay editable. Drag the text box to move; corners scale, outside corners rotate. Press Enter in the text field for a new line.</p>
+      <button id="text-rasterize" type="button" disabled>Rasterize to pixels</button>
+    </section>
+    <section id="asset-settings" aria-label="Asset layer options" hidden>
+      <label for="asset-layer-color">Asset color</label>
+      <input id="asset-layer-color" type="color" value="#000000" disabled>
+      <div id="asset-thickness-settings" hidden>
+        <label for="asset-layer-thickness">Border thickness (cells)</label>
+        <input id="asset-layer-thickness" type="number" min="1" max="1000" step="1" value="40" disabled>
+        <p id="asset-thickness-limit" class="fine"></p>
+        <p class="fine">Thickness scales all pieces together. Changing frame dimensions redistributes repeats. Shift-drag a corner to scale the entire frame.</p>
+      </div>
+      <p class="fine">Original asset artwork stays editable. Move, scale or rotate with the selection handles. The library preview background is not added to your project.</p>
+      <button id="asset-rasterize" type="button" disabled>Rasterize to pixels</button>
+    </section>
+    <section id="grid-settings" class="grid-settings" hidden>
+      <label for="grid-number">Cells on longest side</label>
+      <input id="grid-number" type="text" inputmode="decimal" value="50" aria-describedby="grid-error grid-help" autocomplete="off">
+      <label class="visually-hidden" for="grid-size">Grid size slider</label>
+      <input id="grid-size" type="range" min="4" max="2000" value="50">
+      <button id="apply-grid">Apply size</button>
+      <p id="grid-help">4-2000 cells. Decimals round down. Press Enter or Apply size. Resizing resamples paint; Undo restores it. Total layer memory limits still apply.</p>
+      <p id="grid-error" role="alert"></p>
+    </section>
+    <section id="crop-settings" class="crop-settings" aria-label="Crop controls" hidden>
+      <label>Ratio <select id="crop-ratio"><option value="free">Free form</option><option value="square">1:1</option><option value="photo">3:2</option><option value="standard">4:3</option><option value="wide">16:9</option></select></label>
+      <label id="crop-scale-label" hidden>Size <input id="crop-scale" type="range" min="1" max="100" value="100"><output id="crop-scale-value">100%</output></label>
+      <label>Width <input id="crop-width" type="number" min="1" step="1"></label>
+      <label>Height <input id="crop-height" type="number" min="1" step="1"></label>
+      <button id="crop-apply" class="primary">Apply crop</button>
+      <button id="crop-cancel">Cancel</button>
+      <p id="crop-help">Drag inside the frame to move it; drag a corner to resize. Arrow keys move the focused frame or resize a focused corner. Enter applies; Escape cancels. Crops reference and paint; Undo restores both.</p>
+      <p id="crop-error" role="alert"></p>
+    </section>
+    </div>
+    </details>
+    <details id="layers-dock" class="sidebar-panel" open>
+    <summary>Layers</summary>
+    <section id="layer-panel" aria-label="Layers">
+      <div class="layer-heading"><label for="layer-blend">Blend mode</label><select id="layer-blend" aria-describedby="blend-help"></select></div>
+      <p id="blend-help" class="fine">Blend with visible layers below. The reference is not part of the blend.</p>
+      <label class="layer-opacity-label">Opacity
+        <input id="layer-opacity-range" type="range" min="0" max="100" step="1" value="100" aria-label="Layer opacity slider">
+        <input id="layer-opacity" type="number" min="0" max="100" step="1" value="100" aria-label="Layer opacity percent">%
+      </label>
+      <div class="layer-lock-row">
+        <div id="layer-locks" role="group" aria-label="Layer locks"><span>Lock:</span></div>
+        <div id="layer-merge-actions" role="group" aria-label="Merge layers">
+          <button id="layer-render-blend" type="button" aria-label="Render blend modes into selected layers" title="Render blend: lock the on-screen blended colors into the selected layers and reset them to Normal at 100%"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="10" r="6"/><circle cx="15" cy="10" r="6"/><path d="M5 21h14"/></svg></button>
+          <button id="layer-merge" type="button" aria-label="Merge selected layers" title="Merge selected layers into the top-most selected layer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3v5l6 6 6-6V3M12 14v7M8 17l4 4 4-4"/></svg></button>
+        </div>
+      </div>
+      <div id="layer-align" role="group" aria-label="Align selected layers"></div>
+      <div id="layer-warning" role="alert" hidden></div>
+      <div id="layer-list" role="listbox" aria-multiselectable="true" aria-label="Layer stack"></div>
+      <div class="layer-footer">
+        <button id="layer-up" type="button" aria-label="Move layer up" title="Move layer up">&#8593;</button>
+        <button id="layer-down" type="button" aria-label="Move layer down" title="Move layer down">&#8595;</button>
+        <button id="layer-new-folder" type="button" aria-label="New layer folder" title="New layer folder"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h7l2 3h9v12H3z"/></svg></button>
+        <button id="layer-new" type="button" aria-label="New blank layer" title="New blank layer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h10l4 4v14H5zM15 3v5h4M8 14h8m-4-4v8"/></svg></button>
+        <button id="layer-delete" type="button" aria-label="Delete selected layer or folder" title="Delete selected layer or folder"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></svg></button>
+        <button id="layer-zoom" type="button" aria-label="Zoom options" aria-expanded="false" aria-controls="layer-zoom-options" title="Zoom options"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/></svg></button>
+      </div>
+      <div id="layer-zoom-options" hidden></div>
+    </section>
+    </details>
+    </aside>
+    <section id="workspace" aria-label="Pattern workspace">
+      <div id="empty">
+        <div class="empty-grid" aria-hidden="true"></div>
+        <p class="eyebrow">FROM IMAGE TO STITCH</p>
+        <h2>Make something, one pixel at a time.</h2>
+        <p>Start blank or bring a reference. Pick your threads. Paint your own pattern.</p>
+        <section class="recent-projects" aria-labelledby="recent-title">
+          <h3 id="recent-title" class="eyebrow">Your projects</h3>
+          <ul id="recent-list" class="project-rows">
+            <li class="home-row create-row">
+              <button id="upload" class="row-open" type="button" aria-label="Create new project">
+                <svg class="row-icon" viewBox="0 0 7 7" aria-hidden="true" shape-rendering="crispEdges"><path d="M3 1h1v2h2v1H4v2H3V4H1V3h2z"/></svg>
+                <span class="row-text"><span class="row-name">Create new</span><span class="row-meta">Blank canvas or reference image</span></span>
+              </button>
+            </li>
+          </ul>
+          <p id="recent-status" class="fine" role="status" aria-live="polite"></p>
+        </section>
+        <div class="welcome-actions">
+          <button id="demo">Try a sample</button>
+          <button id="home-import">Import project backup</button>
+        </div>
+        <p class="fine">PNG, JPEG, WebP or GIF &middot; up to 20 MB<br>Reference resized to a maximum of 500 pixels. Nothing is uploaded.</p>
+      </div>
+      <div id="canvas-wrap" hidden>
+        <div id="canvas-stage">
+          <canvas id="canvas" tabindex="0" aria-label="Pattern editor. Use arrow keys to choose a cell and Space to paint or sample. With Cursor selected, drag the highlighted layer or use arrow keys to move it. With Move selected, drag or use arrow keys to pan." aria-describedby="help"></canvas>
+          <div id="brush-preview" aria-hidden="true" hidden><div id="brush-outline"></div></div>
+          <div id="object-overlay" hidden>
+            <svg id="object-outline" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+              <line id="line-hit" data-edit="move" focusable="false"/>
+              <polygon id="box-hit" data-edit="move" focusable="false"/>
+            </svg>
+            <button class="object-handle" data-edit="a" aria-label="Adjust line start"></button>
+            <button class="object-handle" data-edit="b" aria-label="Adjust line end"></button>
+            <button class="rotation-zone" data-edit="rotate" data-rotate="nw" aria-label="Rotate from top-left corner"></button>
+            <button class="rotation-zone" data-edit="rotate" data-rotate="ne" aria-label="Rotate from top-right corner"></button>
+            <button class="rotation-zone" data-edit="rotate" data-rotate="se" aria-label="Rotate from bottom-right corner"></button>
+            <button class="rotation-zone" data-edit="rotate" data-rotate="sw" aria-label="Rotate from bottom-left corner"></button>
+            <button class="object-handle" data-edit="resize" data-resize="nw" aria-label="Resize top-left"></button>
+            <button class="object-handle" data-edit="resize" data-resize="ne" aria-label="Resize top-right"></button>
+            <button class="object-handle" data-edit="resize" data-resize="se" aria-label="Resize bottom-right"></button>
+            <button class="object-handle" data-edit="resize" data-resize="sw" aria-label="Resize bottom-left"></button>
+          </div>
+          <div id="crop-overlay" hidden>
+            <div id="crop-frame" tabindex="0" role="group" aria-label="Crop frame" aria-describedby="crop-help">
+              <button class="crop-handle nw" data-corner="nw" aria-label="Resize top-left crop corner"></button>
+              <button class="crop-handle ne" data-corner="ne" aria-label="Resize top-right crop corner"></button>
+              <button class="crop-handle sw" data-corner="sw" aria-label="Resize bottom-left crop corner"></button>
+              <button class="crop-handle se" data-corner="se" aria-label="Resize bottom-right crop corner"></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+    <canvas id="rulers" aria-hidden="true" hidden></canvas>
+    <div id="workspace-controls" class="workspace-controls" hidden>
+    <div class="workspace-menus">
+    <details id="palette-menu">
+      <summary id="palette-toggle">Palette <span id="palette-current" aria-hidden="true"></span><span id="palette-current-label" class="visually-hidden">No color selected</span></summary>
+      <section class="palette-panel" aria-label="Color palette">
+        <strong>Thread palette</strong>
+        <div id="palette" role="group" aria-label="Select a paint color"></div>
+        <p id="yarn-shades-help" class="fine" hidden></p>
+        <div id="yarn-shades" role="group" aria-label="Available yarn shades" tabindex="0" hidden></div>
+        <span id="selected-color" role="status"></span>
+        <div id="palette-edit">
+        <span class="tool-control">
+          <button id="delete-color" class="icon-button" aria-label="Delete selected palette color" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/></svg></button>
+          <span class="tool-tooltip" aria-hidden="true">Delete selected color</span>
+        </span>
+        <div class="palette-add">
+          <label id="new-color-label" class="color-label">New color <input id="new-color" type="color" value="#bb543d"></label>
+          <button id="add-color">Add color</button>
+        </div>
+        </div>
+      </section>
+    </details>
+    <div id="yarn-menu">
+      <button id="yarn-toggle" type="button" aria-haspopup="dialog">Yarn <span id="yarn-current">Original colors</span></button>
+    </div>
+    <dialog id="yarn-dialog" aria-labelledby="yarn-title">
+      <h2 id="yarn-title">Yarn palette</h2>
+      <p class="fine">Choose a yarn palette, then Confirm to substitute its colors without changing your original colors. Keep original colors restores their display. Cancel discards your selection.</p>
+      <div class="yarn-columns">
+        <section aria-labelledby="yarn-original-title">
+          <h3 id="yarn-original-title">Original palette</h3>
+          <button id="yarn-original-select" type="button" aria-pressed="true">Keep original colors</button>
+          <ul id="yarn-original"></ul>
+        </section>
+        <section aria-labelledby="yarn-custom-title">
+          <h3 id="yarn-custom-title">Custom Palette</h3>
+          <p class="fine">Closest yarn colors across brands. Mixed lines may differ in weight and fiber.</p>
+          <div id="yarn-custom"></div>
+          <ul id="yarn-custom-details"></ul>
+        </section>
+        <section aria-labelledby="yarn-products-title">
+          <h3 id="yarn-products-title">Brand product lines</h3>
+        <label class="yarn-select">Preview yarn line
+          <select id="yarn-line"></select>
+        </label>
+          <ol id="yarn-ranking"></ol>
+          <ul id="yarn-product-details"></ul>
+        </section>
+      </div>
+      <p id="yarn-status" class="fine" role="status" aria-live="polite"></p>
+      <button id="yarn-retry" type="button" hidden>Retry yarn catalog</button>
+        <div id="yarn-mapping-section" hidden>
+          <h3>Hex-translation key: <span id="yarn-selection"></span></h3>
+          <ul id="yarn-mapping"></ul>
+        </div>
+      <p class="fine">Details available: product line, hex color, and match score. Shade names, fiber, and weights are not in the catalog. Switching palettes substitutes colors without changing the saved originals.</p>
+      <div class="yarn-actions">
+        <button id="yarn-confirm" type="button" disabled>Confirm</button>
+        <button id="yarn-cancel" type="button">Cancel</button>
+      </div>
+    </dialog>
+    </div>
+    <section class="zoom-bar" aria-label="Display zoom">
+      <span>Zoom Controls</span>
+      <button id="zoom-out" aria-label="Zoom out" aria-describedby="zoom-help" title="Zoom out (Ctrl/Cmd+-)" disabled>&minus;</button>
+      <button id="zoom-in" aria-label="Zoom in" aria-describedby="zoom-help" title="Zoom in (Ctrl/Cmd++)" disabled>+</button>
+      <span id="zoom-help" class="visually-hidden">Zoom from 35% to 800% of fit-to-frame. Scroll or pan beyond any edge to center the outermost cells. Display only; exports stay unchanged.</span>
+    </section>
+    </div>
+    </div>
+    <footer><span id="dimensions">No pattern open</span><p id="help">Drag to paint &middot; Arrow keys + Space also paint &middot; Ctrl/Cmd+Z: undo &middot; Ctrl/Cmd+Shift+Z: redo &middot; Ctrl/Cmd +/- or Ctrl/Cmd+wheel: zoom</p><span id="save-state">Stored only in this browser</span></footer>
+    <input id="image-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+    <input id="project-file" type="file" accept=".json,application/json" hidden>
+  </main>
+  <div id="sample-preview" aria-hidden="true" hidden><span id="sample-swatch"></span><span id="sample-hex"></span></div>
+  <dialog id="alignment-dialog" aria-labelledby="alignment-title">
+    <h2 id="alignment-title">Center between cells?</h2>
+    <p>Exact centering requires half a cell. Continue with the closest whole-cell alignment, rounding toward the right/bottom?</p>
+    <div class="dialog-actions">
+      <button id="alignment-cancel" type="button">Cancel</button>
+      <button id="alignment-approve" type="button">Align to nearest cell</button>
+    </div>
+  </dialog>
+  <dialog id="merge-dialog" aria-labelledby="merge-title" aria-describedby="merge-message">
+    <h2 id="merge-title">Merge different blend modes?</h2>
+    <p id="merge-message">The selected layers use different blend modes or opacities. Merging normally keeps the top-most layer's blend mode and opacity for every pixel. Render blend modes instead to keep the colors exactly as they look now; the merged layer becomes Normal at 100%.</p>
+    <div class="dialog-actions">
+      <button id="merge-cancel" type="button">Cancel</button>
+      <button id="merge-top" type="button">Use top layer's blend mode</button>
+      <button id="merge-render" type="button">Render blend modes</button>
+    </div>
+  </dialog>
+  <dialog id="project-dialog" aria-labelledby="projects-title">
+    <div class="dialog-heading"><h2 id="projects-title">Your projects</h2><button data-close="project-dialog" aria-label="Close projects">Close</button></div>
+    <p>Saved on this browser, on this device. Download a project backup to keep it safe or move it elsewhere. Clearing site data removes browser saves.</p>
+    <div class="project-actions"><button id="new-project" class="primary">New project</button><button id="import-project">Import project backup</button><button id="save-now">Save now</button></div>
+    <div id="project-list"></div>
+    <p class="dialog-message" role="status" aria-live="polite"></p>
+    <p class="fine">No accounts, AWS, analytics, or cloud image storage. This demo does not send your images anywhere.</p>
+  </dialog>
+  <dialog id="new-dialog" aria-labelledby="new-title">
+    <div class="dialog-heading"><h2 id="new-title">New project</h2><button data-close="new-dialog">Close</button></div>
+    <div class="new-tabs" role="tablist" aria-label="Project starting point">
+      <button id="blank-tab" type="button" role="tab" aria-selected="true" aria-controls="blank-panel">Blank canvas</button>
+      <button id="image-tab" type="button" role="tab" aria-selected="false" aria-controls="image-panel" tabindex="-1">Reference image</button>
+    </div>
+    <div id="blank-panel" role="tabpanel" aria-labelledby="blank-tab">
+    <p>Start with a blank canvas.</p>
+    <form id="blank-form">
+      <label>Columns <input id="blank-cols" type="number" min="1" max="2000" step="1" value="50" required></label>
+      <label>Rows <input id="blank-rows" type="number" min="1" max="2000" step="1" value="50" required></label>
+      <p class="fine">Dimensions are in cells, from 1 to 2000 per side. At 2000 &times; 2000, the layer memory budget allows one pixel/text layer.</p>
+      <button type="submit" class="primary">Create blank canvas</button>
+    </form>
+    </div>
+    <div id="image-panel" role="tabpanel" aria-labelledby="image-tab" hidden>
+    <label class="check"><input id="estimate-image" type="checkbox"> Estimate a painted grid from this image</label>
+    <p class="fine">Optional: preview and reduce colors before creating your project. Unchecked uploads open directly for manual painting.</p>
+    <button id="new-image" type="button">Upload reference image</button>
+    <section id="import-preview" aria-label="Image approximation" hidden>
+      <div class="import-layout">
+        <div class="import-images">
+          <figure><figcaption>Reference</figcaption><canvas id="import-source" aria-label="Uploaded reference"></canvas></figure>
+          <figure><figcaption>Estimated pattern</figcaption><canvas id="import-art" aria-label="Estimated pixel pattern"></canvas></figure>
+          <p id="import-status" role="status" aria-live="polite"></p>
+        </div>
+        <div class="import-settings">
+          <fieldset id="import-controls">
+            <legend>Grid size (stitches)</legend>
+            <p class="fine">Image proportions stay locked. Maximum 2000 cells on the longest side.</p>
+            <label for="import-cols">Width <input id="import-cols-range" type="range" min="1" max="2000" value="100" aria-label="Grid width slider"><input id="import-cols" type="number" min="1" max="2000" step="1" value="100"></label>
+            <label for="import-rows">Height <input id="import-rows-range" type="range" min="1" max="2000" value="100" aria-label="Grid height slider"><input id="import-rows" type="number" min="1" max="2000" step="1" value="100"></label>
+            <p id="import-stitches" class="fine"></p>
+            <label for="import-colors">Maximum colors <input id="import-colors-range" type="range" min="1" max="32" value="16" aria-label="Maximum colors slider"><input id="import-colors" type="number" min="1" max="32" step="1" value="16"></label>
+            <details>
+              <summary>Fine-tune color blocking</summary>
+              <label class="check"><input id="import-simplify" type="checkbox" checked> Reduce blended edge shades</label>
+              <p class="fine">Avoid extra yarns for small shades between established colors. Turn off to preserve subtle edge shading.</p>
+              <label for="import-merge">Merge similar shades <input id="import-merge" type="range" min="0" max="10" value="4"><output for="import-merge" id="import-merge-value">4</output></label>
+              <p class="fine">Higher merges more shades; 0 keeps subtle differences. Distinct light and dark shades can remain separate.</p>
+              <label for="import-blocks">Minimum block size <input id="import-blocks" type="number" min="0" max="20" step="1" value="2"></label>
+              <p class="fine">Replace smaller isolated blocks with their surrounding color. 0 turns this off.</p>
+              <label for="import-minimum">Minimum stitches per color <input id="import-minimum" type="number" min="1" max="1000" step="1" value="1"></label>
+              <label for="import-brightness">Brightness <input id="import-brightness" type="range" min="-50" max="50" value="0"><output for="import-brightness" id="import-brightness-value">0</output></label>
+              <label for="import-contrast">Contrast <input id="import-contrast" type="range" min="-50" max="50" value="0"><output for="import-contrast" id="import-contrast-value">0</output></label>
+              <label class="check"><input id="import-smoothing" type="checkbox" checked> Smooth image when sampling cells</label>
+              <p class="fine">No dithering: colors form solid blocks instead of alternating stitches. Transparent pixels stay unpainted; partial transparency is shown over white.</p>
+            </details>
+          </fieldset>
+          <section aria-label="Estimated yarn palette">
+            <h3>Yarns</h3>
+            <label for="import-yarn">Preview palette <select id="import-yarn"><option value="">Estimated image colors</option></select></label>
+            <p id="import-yarn-status" class="fine" role="status"></p>
+            <button id="import-yarn-retry" type="button" hidden>Retry yarn catalog</button>
+            <div id="import-custom"></div>
+            <strong class="yarn-heading">Top matches</strong>
+            <ol id="import-ranking"></ol>
+            <ul id="import-mapping"></ul>
+            <p class="fine">Counts are stitches, not yarn length. Yarn choices preview colors only; the estimated colors remain editable. Mixed brands may differ in weight and fiber.</p>
+          </section>
+        </div>
+      </div>
+      <button id="import-confirm" type="button" class="primary" disabled>Create editable pattern</button>
+    </section>
+    </div>
+    <p class="dialog-message" role="alert"></p>
+  </dialog>
+  <dialog id="extend-dialog" aria-labelledby="extend-title">
+    <div class="dialog-heading"><h2 id="extend-title">Add columns</h2><button data-close="extend-dialog">Close</button></div>
+    <p>New cells start blank. The reference image gets matching blank space so it stays lined up with the grid.</p>
+    <label>Number to add <input id="extend-count" type="number" min="1" step="1" value="1" inputmode="numeric"></label>
+    <label>Add to <select id="extend-side"></select></label>
+    <p id="extend-limit" class="fine"></p>
+    <button id="extend-apply" class="primary">Add columns</button>
+    <p class="dialog-message" role="alert"></p>
+  </dialog>
+  <dialog id="asset-library-dialog" aria-labelledby="asset-library-title">
+    <div class="dialog-heading"><h2 id="asset-library-title">Asset Library</h2><button data-close="asset-library-dialog" type="button">Close</button></div>
+    <div class="project-tabs" role="tablist" aria-label="Asset types">
+      <button id="asset-ornament-tab" type="button" role="tab" data-asset-type="ornament" aria-selected="true" aria-controls="asset-list-panel">Ornaments</button>
+      <button id="asset-border-tab" type="button" role="tab" data-asset-type="border" aria-selected="false" aria-controls="asset-list-panel" tabindex="-1">Borders</button>
+    </div>
+    <label for="asset-search">Search by name or tags</label>
+    <input id="asset-search" type="search" placeholder="Search assets..." autocomplete="off">
+    <section id="asset-list-panel" role="tabpanel" aria-labelledby="asset-ornament-tab">
+      <h3 id="asset-collection-name"></h3>
+      <ul id="asset-list" aria-label="Assets"></ul>
+      <p id="asset-list-status" role="status"></p>
+      <button id="asset-library-retry" type="button" hidden>Retry catalog</button>
+    </section>
+    <p class="dialog-message" role="alert"></p>
+  </dialog>
+  <dialog id="asset-info-dialog" aria-labelledby="asset-info-title">
+    <div class="dialog-heading"><h2 id="asset-info-title">Asset</h2><button data-close="asset-info-dialog" type="button">Close</button></div>
+    <p id="asset-border-repeat" hidden></p>
+    <div class="asset-preview-frame"><canvas id="asset-preview-canvas" aria-label="Pixel-grid asset preview"></canvas></div>
+    <div class="asset-preview-controls">
+      <label>Color <input id="asset-preview-color" type="color" value="#000000"></label>
+      <label>Background <input id="asset-preview-background" type="color" value="#ffffff"></label>
+      <label><span id="asset-preview-size-label">Size</span> <input id="asset-preview-size" type="range" min="15" max="250" step="1" value="34"></label>
+    </div>
+    <div id="asset-border-dimensions" class="asset-preview-controls" hidden>
+      <label>Width <input id="asset-border-width" type="number" min="1" max="2000" step="1"></label>
+      <label>Height <input id="asset-border-height" type="number" min="1" max="2000" step="1"></label>
+    </div>
+    <p id="asset-preview-dimensions"></p>
+    <p id="asset-size-help" class="fine">Size is cells on the longest side. Proportions stay locked; grid dimensions round to whole cells. Background is preview-only.</p>
+    <button id="asset-add" type="button" class="primary" disabled>Add to project</button>
+    <button id="asset-info-retry" type="button" hidden>Retry asset</button>
+    <p id="asset-info-status" role="status"></p>
+    <p class="dialog-message" role="alert"></p>
+  </dialog>
+  <dialog id="export-dialog" aria-labelledby="export-title">
+    <div class="dialog-heading"><h2 id="export-title">Export your pattern</h2><button data-close="export-dialog">Close</button></div>
+    <label>Export for
+      <select id="export-purpose"><option value="image">Images</option><option value="print">Printing a chart</option><option value="instructions">Written instructions</option></select>
+    </label>
+    <label class="check export-yarn" id="export-yarn-label" hidden><input id="export-yarn" type="checkbox"> Use selected yarn colors (<span id="export-yarn-name"></span>)</label>
+    <section id="export-image-options" aria-label="Image export options">
+    <p>Only your painted cells. No reference image, no gridlines.</p>
+    <label>Format <select id="format"><option value="png">PNG</option><option value="webp">WebP</option><option value="jpeg">JPG</option></select></label>
+    <label>Pixels per cell <select id="export-scale"><option value="1">1 (pixel art)</option><option value="10" selected>10</option><option value="20">20</option></select></label>
+    <label>Background for JPG <input id="export-background" type="color" value="#ffffff"></label>
+    <p class="fine">PNG and WebP keep unpainted cells transparent. JPG uses the chosen background. Exports are limited to a 5,000px longest edge.</p>
+    <button id="download-image" class="primary">Download image</button>
+    </section>
+    <section id="export-paper-options" hidden>
+      <label>Background for empty and translucent cells <input id="chart-background" type="color" value="#ffffff"></label>
+      <p class="fine">Rows start at the bottom, alternating right-to-left (RS) and left-to-right (WS). The reference image is never exported.</p>
+      <section id="export-chart-options" aria-label="Print chart options">
+        <div class="print-options">
+          <label>Paper <select id="print-paper"><option value="a4">A4</option><option value="letter">US Letter</option></select></label>
+          <label>Orientation <select id="print-orientation"><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select></label>
+          <label>Margin (mm) <input id="print-margin" type="number" min="0" max="25" step="1" value="10"></label>
+          <label>Chart size <select id="print-size"><option value="default">60 cells per page, longest side</option><option value="pages">Approximate page count</option></select></label>
+          <label id="print-page-count-label" hidden>Approximate pages <input id="print-page-count" type="number" min="1" max="1000" step="1" value="2"></label>
+          <label class="check"><input id="print-legend" type="checkbox" checked> Include color legend before chart</label>
+        </div>
+        <p id="print-summary" role="status"></p>
+        <p class="fine">Each chart page includes contrasting cell gridlines, bold lines every five cells, and row/column numbers. Page count is approximate; only pages with chart cells are printed. Save as PDF in your browser’s print dialog.</p>
+        <button id="print-chart" class="primary" type="button">Print or save chart as PDF</button>
+      </section>
+      <section id="export-instructions-options" aria-label="Written instruction options" hidden>
+        <label>Instruction key <select id="instruction-key"><option value="color">Color key</option><option value="name">Name key</option></select></label>
+        <h3>Colors used</h3>
+        <p class="fine">Edit names for the name key and legend. The background is included when visible.</p>
+        <div id="instruction-colors"></div>
+        <h3>Instruction preview</h3>
+        <div id="instruction-preview"></div>
+        <p class="fine">Preview shows the first 20 rows; the exported document includes every row.</p>
+        <button id="print-instructions" class="primary" type="button">Print or save instructions as PDF</button>
+        <button id="download-instructions" type="button">Download instructions as HTML</button>
+      </section>
+    </section>
+    <p class="dialog-message" role="status" aria-live="polite"></p>
+  </dialog>
+  <noscript>Enable JavaScript to use Pattern Studio. Your images stay on your device.</noscript>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
