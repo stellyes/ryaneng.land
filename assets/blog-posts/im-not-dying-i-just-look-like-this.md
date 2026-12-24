@@ -33,7 +33,7 @@ _How the fuck did I survive that? It's as if my actions, while embarrassing at t
 
 I do not strive for failure nor am I proud of my mistakes, but I cherish the experiences I regret for the whole reason that I am now more confident in my belief that it will all be okay. I don't know these people from seed, but they might as well be wearing an **"I lack any experience and compensate for that by trying to overintellectualize my existence**" on their chest.
 
-Formally educated children (emphasis on **children**) have this notion that being equipped for the world is as simple as collecting knowledge as if it's like
+Formally educated children (emphasis on **children**) have this notion that being equipped for the world is as simple as collecting knowledge as if it's social currency.
 
 This is becoming tangential and tone-deaf.
 
