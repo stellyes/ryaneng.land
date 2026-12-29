@@ -93,7 +93,19 @@ const widgets = {
   break: () => el('hr', { className: 'break' }),
   heading: (b) => el('h2', { textContent: b.text }),
   link: (b) => safeUrl(b.url) && card(b.url, b.icon, b.label, b.note),
-  embed: (b) => safeUrl(b.url) && el('iframe', {
+  copy: (b) => {
+    const { childNodes } = card(null, b.icon, b.label, b.note);
+    const tile = el('button', { type: 'button', className: 'card' }, ...childNodes);
+    const note = tile.querySelector('small');
+    note.ariaLive = 'polite';
+    // if the clipboard is refused, show the text so it can be copied by hand
+    tile.onclick = () => navigator.clipboard.writeText(b.text).then(
+      () => { note.textContent = `Copied ${b.text}`; },
+      () => { note.textContent = b.text; },
+    );
+    return tile;
+  },
+  embed: (b) =>safeUrl(b.url) && el('iframe', {
     src: b.url, title: b.title, height: b.height || 152, loading: 'lazy',
     allow: 'encrypted-media; clipboard-write; fullscreen; picture-in-picture',
   }),
@@ -117,6 +129,11 @@ const widgets = {
       .then(show, () => show(null));
     if (b.sample) show(b.sample);
     else if (b.endpoint) {
+      // one tile as tall as the two show() builds, so nothing jumps when the song arrives
+      box.hidden = false;
+      const waiting = card(null, null, 'What was Ryan listening to?');
+      waiting.classList.add('waiting');
+      box.replaceChildren(waiting);
       refresh();
       setInterval(() => document.hidden || refresh(), 30000);
     }

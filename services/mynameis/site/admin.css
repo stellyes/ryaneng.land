@@ -1,14 +1,17 @@
-* { box-sizing: border-box; }
-body { margin: 0; padding: 1rem; background: rgb(14, 56, 2); color: rgb(241, 218, 168); font: 16px Georgia, serif; }
-main { max-width: 32rem; margin: auto; }
-h1 { font-size: 1.25rem; }
+/* loaded after style.css, which gives the background, fonts, header and dividers */
 form, label { display: flex; flex-direction: column; gap: 0.5rem; }
-form { gap: 1rem; margin-bottom: 2rem; }
-input, textarea, button { font: inherit; padding: 0.75rem; border: 1px solid currentColor; background: #000; color: inherit; }
-button { cursor: pointer; }
+form { gap: 1rem; }
+label { text-align: left; }
+form, #app > h2, #app > ul { margin-block: 1rem; }
+input, textarea, button { width: 100%; font: inherit; padding: 0.75rem; border: 1px solid currentColor; background: #000; color: inherit; }
+button { font-weight: bold; letter-spacing: 2px; text-transform: uppercase; cursor: pointer; }
+button:hover, button:focus-visible { background: rgb(14, 56, 2); }
 button:disabled { opacity: 0.5; }
 ul { list-style: none; padding: 0; }
-li { display: flex; gap: 0.5rem; align-items: center; justify-content: space-between; margin-bottom: 0.5rem; }
+li { display: flex; gap: 1rem; align-items: center; justify-content: space-between; margin-bottom: 0.5rem; padding: 0.5rem 0.5rem 0.5rem 1rem; border: 1px solid currentColor; background: #000; text-align: left; }
 li span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-#status { position: sticky; top: 0; background: rgb(14, 56, 2); min-height: 1.5em; margin: 0; }
+li button { width: auto; flex: none; padding: 0.5rem 0.75rem; font-size: 0.8rem; }
+#status { position: sticky; top: 0; }
+#status:not(:empty) { padding: 0.5rem 1rem; border: 1px solid currentColor; background: #000; }
 [hidden] { display: none !important; }
+input::file-selector-button { font: inherit; margin-right: 0.75rem; padding: 0.25rem 0.75rem; border: 1px solid currentColor; background: #000; color: inherit; cursor: pointer; }

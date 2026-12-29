@@ -1,0 +1,21 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: DKIM-signed SES sender identity for ryaneng.land. Deploy in us-west-2 (where the recipient is verified).
+
+Parameters:
+  HostedZoneId:
+    Type: AWS::Route53::HostedZone::Id
+    Default: Z05716581H90NSUD52SO9
+
+Resources:
+  Domain:
+    Type: AWS::SES::EmailIdentity
+    Properties: {EmailIdentity: ryaneng.land}
+  Dkim1:
+    Type: AWS::Route53::RecordSet
+    Properties: {HostedZoneId: !Ref HostedZoneId, Type: CNAME, TTL: '1800', Name: !GetAtt Domain.DkimDNSTokenName1, ResourceRecords: [!GetAtt Domain.DkimDNSTokenValue1]}
+  Dkim2:
+    Type: AWS::Route53::RecordSet
+    Properties: {HostedZoneId: !Ref HostedZoneId, Type: CNAME, TTL: '1800', Name: !GetAtt Domain.DkimDNSTokenName2, ResourceRecords: [!GetAtt Domain.DkimDNSTokenValue2]}
+  Dkim3:
+    Type: AWS::Route53::RecordSet
+    Properties: {HostedZoneId: !Ref HostedZoneId, Type: CNAME, TTL: '1800', Name: !GetAtt Domain.DkimDNSTokenName3, ResourceRecords: [!GetAtt Domain.DkimDNSTokenValue3]}

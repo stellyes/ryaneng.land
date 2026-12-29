@@ -7,12 +7,19 @@
 <title>Post</title>
 <link rel="manifest" href="admin.webmanifest">
 <link rel="apple-touch-icon" href="admin-icon-180.png">
+<link rel="stylesheet" href="https://ryaneng.land/assets/css/fonts.css">
+<link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="admin.css">
 <main>
+  <header>
+    <h1>Post</h1>
+    <img src="assets/deco-left.svg" alt="">
+  </header>
+  <hr class="break">
   <p id="status" role="status"></p>
 
   <form id="login" hidden>
-    <h1>Sign in</h1>
+    <h2>Sign in</h2>
     <label>Username <input name="username" autocomplete="username" autocapitalize="none" required></label>
     <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
     <label id="new-password" hidden>Choose a new password (12+ characters, upper and lower case, a number)
@@ -23,18 +30,20 @@
 
   <div id="app" hidden>
     <form id="announce">
-      <h1>Announcement</h1>
+      <h2>Announcement</h2>
       <label>Text <textarea name="text" rows="5" maxlength="5000" required></textarea></label>
       <label>Link (optional) <input name="url" type="url" placeholder="https://"></label>
       <button>Post announcement</button>
     </form>
+    <hr class="break">
     <form id="picture">
-      <h1>Picture</h1>
+      <h2>Picture</h2>
       <label>Photo <input name="photo" type="file" accept="image/*" required></label>
       <label>Caption <textarea name="caption" rows="3" maxlength="2000"></textarea></label>
       <button>Post picture</button>
     </form>
-    <h1>Posted</h1>
+    <hr class="break">
+    <h2>Posted</h2>
     <ul id="posted"></ul>
     <button id="logout" type="button">Sign out</button>
   </div>

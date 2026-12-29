@@ -58,7 +58,9 @@ header img {
   text-decoration: none;
 }
 a.card:hover,
-a.card:focus-visible {
+a.card:focus-visible,
+button.card:hover,
+button.card:focus-visible {
   background: rgb(14, 56, 2);
 }
 .card span {
@@ -162,6 +164,11 @@ nav button[aria-current="true"] {
   display: flex;
   align-items: center;
   min-height: 4.5rem;
+}
+/* song tile (5.5rem + borders) + gap (0.4rem) + playlist tile (4.5rem) */
+.now .waiting {
+  flex: 1;
+  min-height: calc(10.4rem + 2px);
 }
 .source:has(img) {
   padding-right: 8rem;
