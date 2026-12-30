@@ -20,6 +20,8 @@ I aim to (maybe) answer this question and dive a bit into what others before me 
 
 ![sorry guys i'm turning evil soon](./assets/img/evil.webp)
 
+---
+
 <h1><span style="font-family: Warbler; font-size: 0.8em;">I. </span>Ego Indulgence</h1>
 
 Platforms designed to maximize engagement naturally attract people who want their slice of that attention.
@@ -69,6 +71,8 @@ In a 2020 survey of 377 YouTube and Twitch creators, Marko Törhönen and collea
 I will say, when you ask the animal born in the zoo if they feel contained, the obvious response would be that they don't.
 
 To elaborate further, the creators surveyed named intrinsic reasons as their main motivation, not the fame. They also listed the social aspect of being a notable social media figure. Wanting human connection with other people counts as intrinsic motive, yes, but I would argue that this study focuses more on people engaging in the online space strictly as a content creator, less about a creative that makes content. This ties directly in with the third point I made here. _Where do you start and end when your self-expression is equally the product?_
+
+---
 
 <h1><span style="font-family: Warbler; font-size: 0.8em;">V. </span>Drawing the Curtains Close</h1>
 

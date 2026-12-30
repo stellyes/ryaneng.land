@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Anxiety SIM</title>
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Ryan England" />
+    <meta property="og:title" content="Anxiety SIM" />
+    <meta
+      property="og:url"
+      content="https://ryaneng.land/code/anxietysim.html"
+    />
+    <meta
+      property="og:image"
+      content="https://ryaneng.land/assets/img/preview.webp"
+    />
+    <meta
+      property="og:image:alt"
+      content="Preview of the Ryan England website"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Anxiety SIM" />
+    <meta
+      name="twitter:image"
+      content="https://ryaneng.land/assets/img/preview.webp"
+    />
+    <link rel="stylesheet" href="../style.css" />
+    <link rel="stylesheet" href="../assets/css/scale.css" />
+    <link rel="icon" href="../favicon.ico" type="image/x-icon" />
+    <style>
+      .term {
+        background: #000;
+        border: 1px solid;
+        border-radius: 6px;
+        padding: 12px;
+        height: 65vh;
+        overflow-y: auto;
+        font:
+          clamp(10px, 1.7vw, 15px)/1.35 Consolas,
+          "Courier New",
+          monospace;
+        text-align: left;
+        tab-size: 4;
+      }
+      .term pre {
+        margin: 0;
+        font: inherit;
+        white-space: pre-wrap;
+        overflow-wrap: break-word;
+      }
+      .term form {
+        display: flex;
+        gap: 1ch;
+      }
+      .term input {
+        flex: 1;
+        min-width: 0;
+        background: none;
+        border: 0;
+        color: inherit;
+        font: inherit;
+        font-size: max(16px, 1em);
+      }
+    </style>
+  </head>
+  <body>
+    <nav class="side-nav">
+      <a href="../index.html">
+        <img
+          class="side-nav-deco"
+          src="../assets/img/deco-left.svg"
+          alt="Watching over us..."
+        />
+      </a>
+      <button
+        class="nav-toggle"
+        id="nav-toggle"
+        type="button"
+        aria-label="Toggle navigation"
+        aria-expanded="false"
+        aria-controls="side-nav-list"
+      >
+        <span></span>
+        <span></span>
+        <span></span>
+      </button>
+      <ul class="side-nav-list" id="side-nav-list">
+        <li class="home-nav-item"><a href="../index.html">Home</a></li>
+        <li><a href="../art.html">The Arts</a></li>
+        <li><a href="../code.html">The Code</a></li>
+        <li><a href="../blog.html">The Blog</a></li>
+        <li><a href="../about.html">About</a></li>
+        <li><a href="../contact.html">Contact</a></li>
+      </ul>
+    </nav>
+    <main>
+      <div class="page-content">
+        <a href="../code.html">&larr; Back to Code</a>
+        <h1 class="section-header">AnxietySim</h1>
+        <p>
+          Type your answer and press Enter.
+          <a href="anxietysim.zip" download>Download the Python source.</a>
+        </p>
+        <p></p>
+        <div class="term" id="term">
+          <pre id="out" aria-live="polite">Loading Python...</pre>
+          <form id="form">
+            &gt;<input
+              id="in"
+              aria-label="Your answer"
+              autocomplete="off"
+              autocapitalize="off"
+              spellcheck="false"
+              enterkeyhint="send"
+              disabled
+            />
+          </form>
+        </div>
+        <noscript><p>Enable JavaScript to play in the browser.</p></noscript>
+      </div>
+    </main>
+    <script src="../nav.js"></script>
+    <!-- Runs the game's own Python files, made async so typing and pauses don't freeze the page. -->
+    <script type="text/python" id="boot">
+      import ast, asyncio, builtins, sys, types
+      from js import termClear, termInput
+
+      # Calls to these pause the game, so they (and every function calling them) become async.
+      AWAITED = {'sprint', 'sleep', 'input', 'get_answer', 'pick_song', 'probe_intrusive_thoughts', 'main'}
+
+      class Asyncify(ast.NodeTransformer):
+          def visit_Call(self, node):
+              self.generic_visit(node)
+              name = getattr(node.func, 'attr', getattr(node.func, 'id', None))
+              return ast.Await(node) if name in AWAITED else node
+
+          def visit_FunctionDef(self, node):
+              self.generic_visit(node)
+              if any(isinstance(n, ast.Await) for n in ast.walk(node)):
+                  return ast.AsyncFunctionDef(**dict(ast.iter_fields(node)))
+              return node
+
+      def load(name):
+          module = sys.modules[name] = types.ModuleType(name)
+          with open(f'anxietysim/{name}.py', encoding='utf-8') as f:
+              tree = ast.parse(f.read())
+          tree.body = [n for n in tree.body if not isinstance(n, ast.If)]  # drop the __main__ blocks
+          if name == 'run':  # main() ends by clearing the screen; keep the win/lose message up
+              next(n for n in tree.body if getattr(n, 'name', '') == 'main').body.pop()
+          tree = ast.fix_missing_locations(Asyncify().visit(tree))
+          exec(compile(tree, name, 'exec'), module.__dict__)
+          return module
+
+      life, questions, run = load('life'), load('questions'), load('run')
+      life.clear = termClear
+      life.time = run.time = types.SimpleNamespace(sleep=asyncio.sleep)
+      builtins.input = termInput
+
+      async def play():
+          while True:
+              await run.main()
+              await termInput('\n\tPress Enter to play again.\n')
+
+      await play()
+    </script>
+    <script src="https://cdn.jsdelivr.net/pyodide/v0.29.0/full/pyodide.js"></script>
+    <script>
+      const term = document.getElementById("term");
+      const out = document.getElementById("out");
+      const field = document.getElementById("in");
+      let answer = null;
+
+      function write(text) {
+        out.append(text.replace(/\r/g, ""));
+        term.scrollTop = term.scrollHeight;
+      }
+      window.termClear = () => {
+        out.textContent = "";
+      };
+      window.termInput = (prompt = "") =>
+        new Promise((resolve) => {
+          write(prompt);
+          answer = resolve;
+          field.disabled = false;
+          field.focus({ preventScroll: true });
+        });
+      document.getElementById("form").addEventListener("submit", (event) => {
+        event.preventDefault();
+        if (!answer) return;
+        const value = field.value;
+        field.value = "";
+        field.disabled = true;
+        write(value + "\n");
+        answer(value);
+        answer = null;
+      });
+      term.addEventListener("click", () => field.focus());
+
+      (async () => {
+        try {
+          const py = await loadPyodide();
+          const zip = await fetch("anxietysim.zip");
+          if (!zip.ok) throw new Error("game files: " + zip.status);
+          py.unpackArchive(await zip.arrayBuffer(), "zip");
+          const decoder = new TextDecoder();
+          py.setStdout({
+            write: (bytes) => {
+              write(decoder.decode(bytes, { stream: true }));
+              return bytes.length;
+            },
+          });
+          await py.runPythonAsync(document.getElementById("boot").textContent);
+        } catch (error) {
+          console.error(error);
+          write(
+            "\nThe game could not run. Reload the page to try again, or download it above.\n",
+          );
+        }
+      })();
+    </script>
+  </body>
+</html>
