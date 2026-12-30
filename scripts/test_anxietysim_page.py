@@ -1,10 +1,10 @@
 """Plays the page's Python loader against the zipped game: python scripts/test_anxietysim_page.py"""
-import asyncio, contextlib, io, os, random, re, sys, tempfile, types, zipfile
+import asyncio, contextlib, io, os, random, re, sys, tempfile, textwrap, types, zipfile
 from pathlib import Path
 
 code = Path(__file__).resolve().parent.parent / 'code'
 boot = re.search(r'id="boot">\n(.*?)</script>', (code / 'anxietysim.html').read_text('utf-8'), re.S)[1]
-boot = boot.replace('await play()', '')
+boot = textwrap.dedent(boot).replace('await play()', '')  # Pyodide dedents too
 
 class Done(Exception):
     pass
@@ -22,7 +22,7 @@ async def fake_input(prompt=''):
 async def no_sleep(seconds):
     pass
 
-sys.modules['js'] = types.SimpleNamespace(termInput=fake_input, termClear=lambda: None)
+sys.modules['js'] = types.SimpleNamespace(termInput=fake_input, termClear=lambda: None, termCols=lambda glyph: 40)
 asyncio.sleep = no_sleep
 with tempfile.TemporaryDirectory() as tmp:
     zipfile.ZipFile(code / 'anxietysim.zip').extractall(tmp)

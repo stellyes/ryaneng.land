@@ -263,5 +263,21 @@
         "summary": "The 3D rendering paired with the Imagine It graphic."
       }
     ]
+  },
+  {
+    "slug": "nothing-lasts-forever",
+    "title": "It has become abundantly clear that nothing lasts forever",
+    "date": "2026-12-29",
+    "type": "visual",
+    "preview": "A Carol Hudson Ward project.",
+    "summary": "A Carol Hudson Ward project. Accompanying artwork for the album by Carol Hudson Ward. See \"joy\" below.",
+    "images": [
+      {
+        "file": "./assets/art-posts/images/nothing-lasts-forever.jpeg",
+        "alt": "It has become abundantly clear that nothing lasts forever",
+        "summary": "It's times like these that the empty space aches particularly loud.",
+        "embed": "<iframe data-testid='embed-iframe' style='border-radius:12px' src='https://open.spotify.com/embed/track/4B7MhEeFt6A7eBe1YyeXze?utm_source=generator&theme=0&si=0b0f911224ce4a2d' width='100%' height='352' frameBorder='0' allowfullscreen='' allow='autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture' loading='lazy'></iframe>"
+      }
+    ]
   }
 ]

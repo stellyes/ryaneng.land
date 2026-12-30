@@ -743,6 +743,14 @@ main:has(.home-container) {
   --art-spacing: clamp(0.75rem, 2vw, 1.5rem);
 }
 
+.art-post-embed {
+  width: var(--art-content-width);
+}
+
+.art-post-embed iframe {
+  max-width: 100%;
+}
+
 .art-back-link {
   display: inline-block;
   align-self: flex-start;

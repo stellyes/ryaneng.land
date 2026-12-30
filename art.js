@@ -492,6 +492,11 @@ function buildImageCarousel(article, detail) {
   imageSummary.setAttribute('aria-live', 'polite');
   article.appendChild(imageSummary);
 
+  const embed = document.createElement('div');
+  embed.className = 'art-post-embed';
+  article.appendChild(embed);
+  let embedHtml = '';
+
   function updateHeight() {
     const img = slides[imageIndex].querySelector('img');
     if (!img.naturalWidth || !carousel.clientWidth) return;
@@ -508,6 +513,13 @@ function buildImageCarousel(article, detail) {
     prevButton.disabled = imageIndex === 0;
     nextButton.disabled = imageIndex === images.length - 1;
     imageSummary.innerHTML = image.summary ? renderMarkdown(image.summary) : '';
+    // Raw HTML on purpose: it only comes from our own index.json. <script> tags won't run.
+    // Replaced only when it differs, so a resize doesn't restart a playing track.
+    const html = image.embed || detail.embed || '';
+    if (html !== embedHtml) {
+      embedHtml = html;
+      embed.innerHTML = html;
+    }
     updateHeight();
   }
 
