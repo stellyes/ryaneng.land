@@ -1,0 +1,53 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Temporary website intake survey backend. Deploy in us-west-2; delete the stack when done.
+
+Parameters:
+  Recipient:
+    Type: String
+    NoEcho: true # must be a verified SES identity while SES is in sandbox
+  IntakeKey:
+    Type: String
+    NoEcho: true
+    MinLength: 16
+
+Resources:
+  IntakeFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: fn/
+      Handler: index.handler
+      Runtime: python3.12
+      Timeout: 20
+      MemorySize: 512
+      FunctionUrlConfig:
+        AuthType: NONE # the handler checks IntakeKey
+        Cors:
+          AllowOrigins: ['https://ryaneng.land', 'https://www.ryaneng.land']
+          AllowMethods: [POST]
+          AllowHeaders: [content-type]
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: route53domains:CheckDomainAvailability
+              Resource: '*'
+            - Effect: Allow
+              Action: [ses:SendEmail, ses:SendRawEmail]
+              Resource: !Sub 'arn:${AWS::Partition}:ses:${AWS::Region}:${AWS::AccountId}:identity/*'
+      Environment:
+        Variables:
+          SENDER: intake@ryaneng.land
+          RECIPIENT: !Ref Recipient
+          INTAKE_KEY: !Ref IntakeKey
+          SES_REGION: !Ref AWS::Region
+
+  UrlInvoke: # function URLs need this as well as InvokeFunctionUrl, which SAM adds
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref IntakeFunction
+      Action: lambda:InvokeFunction
+      Principal: '*'
+      InvokedViaFunctionUrl: true
+
+Outputs:
+  Url: {Value: !GetAtt IntakeFunctionUrl.FunctionUrl}

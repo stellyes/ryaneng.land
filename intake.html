@@ -1,0 +1,458 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Website intake</title>
+    <style>
+      body {
+        font:
+          16px/1.5 system-ui,
+          sans-serif;
+        background: #f6f5f2;
+        color: #1d1d1f;
+        margin: 0;
+        padding: 24px 16px;
+      }
+      main {
+        max-width: 620px;
+        margin: auto;
+        background: #fff;
+        padding: 28px;
+        border-radius: 12px;
+        box-shadow: 0 2px 12px #0001;
+      }
+      h1 {
+        margin-top: 0;
+      }
+      h2 {
+        font-size: 1.1rem;
+        margin: 32px 0 0;
+        border-bottom: 1px solid #ddd;
+      }
+      label {
+        display: block;
+        margin-top: 16px;
+        font-weight: 600;
+      }
+      input,
+      textarea,
+      select,
+      button {
+        font: inherit;
+        box-sizing: border-box;
+        padding: 9px 11px;
+        border: 1px solid #bbb;
+        border-radius: 6px;
+      }
+      input,
+      textarea,
+      select {
+        width: 100%;
+        margin-top: 4px;
+        font-weight: 400;
+      }
+      button {
+        background: #1f5eff;
+        color: #fff;
+        border: 0;
+        cursor: pointer;
+        margin-top: 12px;
+      }
+      button:disabled {
+        opacity: 0.6;
+        cursor: wait;
+      }
+      button.plain {
+        background: none;
+        color: #1f5eff;
+        padding: 2px 6px;
+        margin: 0 0 0 8px;
+        text-decoration: underline;
+      }
+      fieldset {
+        border: 0;
+        padding: 0;
+        margin: 8px 0 0;
+      }
+      input[type="checkbox"],
+      input[type="radio"] {
+        width: auto;
+        margin: 0 8px 0 0;
+      }
+      .choice {
+        font-weight: 400;
+        margin-top: 10px;
+      }
+      .children {
+        display: none;
+        margin-left: 26px;
+      }
+      .choice:has(input:checked) + .children {
+        display: block;
+      }
+      .AVAILABLE {
+        color: #116b2c;
+      }
+      .UNAVAILABLE {
+        color: #a12020;
+      }
+      #thumbs img {
+        height: 90px;
+        border-radius: 6px;
+        margin: 8px 0 0;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Let's plan your website</h1>
+      <p>
+        Answer what you can. Your answers are saved on this device as you type
+        (pictures are not).
+      </p>
+
+      <form id="survey">
+        <h2>What do you want your URL to be?</h2>
+        <label for="domain"
+          >Type a domain (.com if you leave the ending off)</label
+        >
+        <input
+          id="domain"
+          maxlength="80"
+          placeholder="mybusiness.com"
+          autocapitalize="none"
+          spellcheck="false"
+        />
+        <button type="button" id="check">Check</button>
+        <div id="result" aria-live="polite"></div>
+        <p>Your list:</p>
+        <ul id="list"></ul>
+
+        <h2>Website directory</h2>
+        <label class="choice"
+          ><input type="checkbox" name="Art showcase" />Art showcase</label
+        >
+        <div class="children">
+          <label class="choice"
+            ><input type="checkbox" name="Separate the showcase by medium" />Do
+            you want the showcase to be separated by medium? (crochet on one
+            page, paintings on another, etc.)</label
+          >
+          <div class="children">
+            <label
+              >List the mediums you want to display
+              <textarea name="Mediums" rows="3" maxlength="1000"></textarea>
+            </label>
+          </div>
+        </div>
+        <label class="choice"><input type="checkbox" name="Blog" />Blog</label>
+        <div class="children">
+          <label class="choice"
+            ><input type="checkbox" name="Blog accepts comments" />Blog accepts
+            comments?</label
+          >
+        </div>
+        <label class="choice"><input type="checkbox" name="Shop" />Shop</label>
+        <div class="children">
+          <fieldset>
+            <legend>How do you want to accept payments?</legend>
+            <label class="choice"
+              ><input
+                type="radio"
+                name="Payments"
+                value="Storefront: people contact me directly"
+              />Storefront: people contact and work with you directly</label
+            >
+            <label class="choice"
+              ><input
+                type="radio"
+                name="Payments"
+                value="Online store: order and pay on the site"
+              />Online store: customers order online and you receive the order,
+              no conversation needed</label
+            >
+          </fieldset>
+        </div>
+        <label class="choice"
+          ><input type="checkbox" name="About page" />About page</label
+        >
+        <label class="choice"
+          ><input type="checkbox" name="Contact page" />Contact page</label
+        >
+        <label class="choice"
+          ><input type="checkbox" name="Other pages" />Any other pages not
+          listed above?</label
+        >
+        <div class="children">
+          <label
+            >Describe them. Don't hesitate to be ambitious, I love a good
+            challenge.
+            <textarea
+              name="Other pages described"
+              rows="3"
+              maxlength="3000"
+            ></textarea>
+          </label>
+        </div>
+
+        <h2>Design choices</h2>
+        <label
+          >Mood board: upload up to 8 pictures for inspiration
+          <input id="upload" type="file" accept="image/*" multiple
+        /></label>
+        <div id="thumbs" aria-live="polite"></div>
+        <label
+          >Describe anything you want
+          <textarea name="Design notes" rows="4" maxlength="5000"></textarea>
+        </label>
+
+        <h2>After the website is published...</h2>
+        <fieldset>
+          <legend>
+            What device will you use (or prefer to use) to make changes to the
+            site?
+          </legend>
+          <label class="choice"
+            ><input type="checkbox" name="Edits from phone" />Phone</label
+          >
+          <label class="choice"
+            ><input type="checkbox" name="Edits from tablet" />Tablet</label
+          >
+          <label class="choice"
+            ><input type="checkbox" name="Edits from computer" />Computer</label
+          >
+        </fieldset>
+
+        <button id="send">Submit</button>
+        <p id="status" role="status"></p>
+      </form>
+    </main>
+    <script>
+      const API = 'https://pcmx3xxv7fw2uy4pvmsjzhlnpa0kwnrw.lambda-url.us-west-2.on.aws/';
+      const key = location.hash.slice(1);
+      const form = document.getElementById("survey");
+      const status = document.getElementById("status");
+      const fields = [...form.querySelectorAll("[name]")];
+
+      async function call(body) {
+        if (!API) throw new Error("The server is not set up yet.");
+        const res = await fetch(API, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ key, ...body }),
+        });
+        const data = await res.json().catch(() => null);
+        if (!res.ok || !data)
+          throw new Error(
+            data?.error || "Something went wrong. Please try again.",
+          );
+        return data;
+      }
+      const message = (error) =>
+        error instanceof TypeError
+          ? "Could not reach the server. Please try again."
+          : error.message;
+
+      const domain = document.getElementById("domain");
+      const result = document.getElementById("result");
+      const list = document.getElementById("list");
+      const toggle = (f) => f.type === "checkbox" || f.type === "radio";
+      const id = (f) => (f.type === "radio" ? `${f.name}:${f.value}` : f.name);
+      let picked = [],
+        images = [];
+
+      function save() {
+        const values = Object.fromEntries(
+          fields.map((f) => [id(f), toggle(f) ? f.checked : f.value]),
+        );
+        try {
+          localStorage.setItem("intake", JSON.stringify({ values, picked }));
+        } catch {}
+      }
+      function element(tag, props) {
+        return Object.assign(document.createElement(tag), props);
+      }
+      function button(text, onclick) {
+        return element("button", {
+          type: "button",
+          className: "plain",
+          textContent: text,
+          onclick,
+        });
+      }
+      function showList() {
+        list.replaceChildren(
+          ...picked.map((name) => {
+            const li = element("li", { textContent: name });
+            li.append(
+              button("Remove", () => {
+                picked = picked.filter((p) => p !== name);
+                showList();
+                save();
+              }),
+            );
+            return li;
+          }),
+        );
+        if (!picked.length)
+          list.append(element("li", { textContent: "Nothing yet" }));
+      }
+
+      try {
+        const saved = JSON.parse(localStorage.getItem("intake") || "{}");
+        picked = saved.picked || [];
+        fields.forEach((f) => {
+          const value = saved.values?.[id(f)];
+          if (toggle(f)) f.checked = !!value;
+          else f.value = value || "";
+        });
+      } catch {}
+      showList();
+      form.addEventListener("input", save);
+
+      let latest = 0;
+      function again() {
+        domain.value = "";
+        result.replaceChildren();
+        domain.focus();
+      }
+      async function check() {
+        const name = domain.value.trim(),
+          turn = ++latest;
+        if (!name) return result.replaceChildren();
+        result.replaceChildren("Checking...");
+        let shown;
+        try {
+          const { domain: found, status: state } = await call({
+            action: "check",
+            name,
+          });
+          if (state === "AVAILABLE") {
+            const add = button("Add domain to list", () => {
+              if (!picked.includes(found)) picked.push(found);
+              showList();
+              save();
+              again();
+            });
+            shown = [
+              element("span", {
+                className: state,
+                textContent: `${found} is available!`,
+              }),
+              add,
+              button("Try another domain", again),
+            ];
+          } else if (state === "DONT_KNOW" || state === "PENDING") {
+            shown = [
+              `Couldn't confirm ${found}. Try again, or try another ending.`,
+            ];
+          } else {
+            shown = [
+              element("span", {
+                className: "UNAVAILABLE",
+                textContent: `${found} is already claimed :(`,
+              }),
+            ];
+          }
+        } catch (error) {
+          shown = [message(error)];
+        }
+        if (turn === latest) result.replaceChildren(...shown); // ignore answers for an older name
+      }
+      domain.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          check();
+        }
+      });
+      document.getElementById("check").addEventListener("click", check);
+
+      // Shrunk in the browser so eight pictures fit in one request.
+      async function shrink(file) {
+        const bitmap = await createImageBitmap(file);
+        const scale = Math.min(1, 1400 / Math.max(bitmap.width, bitmap.height));
+        const canvas = element("canvas", {
+          width: Math.round(bitmap.width * scale),
+          height: Math.round(bitmap.height * scale),
+        });
+        const context = canvas.getContext("2d");
+        context.fillStyle = "#fff";
+        context.fillRect(0, 0, canvas.width, canvas.height);
+        context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+        return canvas.toDataURL("image/jpeg", 0.8);
+      }
+      const upload = document.getElementById("upload");
+      const thumbs = document.getElementById("thumbs");
+      let reading = Promise.resolve();
+      function showThumbs(problem) {
+        thumbs.replaceChildren(
+          ...images.map((url, i) => {
+            const box = element("span", {});
+            box.append(
+              element("img", { src: url, alt: `Picture ${i + 1}` }),
+              button("Remove", () => {
+                images.splice(i, 1);
+                showThumbs();
+              }),
+            );
+            return box;
+          }),
+        );
+        if (problem) thumbs.append(element("p", { textContent: problem }));
+      }
+      upload.addEventListener("change", () => {
+        const files = [...upload.files];
+        upload.value = "";
+        reading = reading.then(async () => {
+          let problem = "";
+          for (const file of files) {
+            if (images.length >= 8) {
+              problem = "Only 8 pictures fit.";
+              break;
+            }
+            try {
+              images.push(await shrink(file));
+            } catch {
+              problem = `Could not read ${file.name}. Try a JPG or PNG.`;
+            }
+          }
+          showThumbs(problem);
+        });
+      });
+
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const send = document.getElementById("send");
+        send.disabled = true;
+        status.textContent = "Sending...";
+        await reading;
+        // offsetParent is null for follow-ups hidden under an unchecked box.
+        const answers = fields
+          .filter((f) => f.offsetParent && (f.type !== "radio" || f.checked))
+          .map((f) => [
+            f.name,
+            f.type === "checkbox" ? (f.checked ? "Yes" : "No") : f.value,
+          ]);
+        answers.splice(2, 0, ["Domains", picked.join(", ")]);
+        try {
+          await call({
+            action: "submit",
+            answers,
+            images: images.map((url) => url.split(",")[1]),
+          });
+          try {
+            localStorage.removeItem("intake");
+          } catch {}
+          form.innerHTML =
+            '<h2>Sent!</h2><p role="status">I\'ll get to work</p>';
+        } catch (error) {
+          status.textContent = message(error);
+          send.disabled = false;
+        }
+      });
+    </script>
+  </body>
+</html>
