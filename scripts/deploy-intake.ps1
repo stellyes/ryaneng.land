@@ -1,5 +1,5 @@
-# Deploys the intake survey backend, writes its URL into intake.html and prints the private link.
-# First run: -Recipient <verified SES address>. Every run makes a new key, so old links stop working.
+# Deploys the intake survey backend, writes its URL into intake.html and asks for the survey password.
+# First run: -Recipient <verified SES address>. Every run sets the password again.
 # Remove afterwards: aws cloudformation delete-stack --stack-name intake --region us-west-2
 param([string]$Recipient)
 $ErrorActionPreference = 'Stop'
@@ -13,8 +13,11 @@ if (-not $bucket) { throw 'No SAM artifact bucket in us-west-2.' }
 $packaged = Join-Path $env:TEMP 'intake-packaged.yaml'
 aws cloudformation package --template-file (Join-Path $root 'services\intake\template.yaml') --s3-bucket $bucket --output-template-file $packaged | Out-Null; Assert-Ok 'Package'
 
-$key = [guid]::NewGuid().ToString('N')
-$overrides = @("IntakeKey=$key")
+# Prompted, so the password stays out of the repo and shell history.
+$secure = Read-Host 'Password for the survey (12+ characters, no spaces or double quotes)' -AsSecureString
+$password = (New-Object Net.NetworkCredential('', $secure)).Password
+if ($password -notmatch '^[!#-~]{12,}$') { throw 'That password does not meet the rules.' }
+$overrides = @("IntakeKey=$password")
 if ($Recipient) { $overrides += "Recipient=$Recipient" }
 aws cloudformation deploy --template-file $packaged --stack-name intake --region us-west-2 --capabilities CAPABILITY_IAM --parameter-overrides @overrides; Assert-Ok 'Stack deploy'
 $url = aws cloudformation describe-stacks --stack-name intake --region us-west-2 --query 'Stacks[0].Outputs[0].OutputValue' --output text; Assert-Ok 'Reading stack output'
@@ -25,4 +28,4 @@ $line = 'const API = ["''][^"'']*["''];'  # either quote style, a formatter may 
 if ($html -notmatch $line) { throw 'No API line in intake.html.' }
 $html = $html -replace $line, "const API = '$url';"
 [IO.File]::WriteAllText($page, $html, (New-Object Text.UTF8Encoding($false)))
-Write-Output "Commit and push intake.html, then send: https://ryaneng.land/intake.html#$key"
+Write-Output "Commit and push intake.html, then send https://ryaneng.land/intake.html and, separately, the password."

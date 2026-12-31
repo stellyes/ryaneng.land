@@ -4,6 +4,7 @@ import hmac
 import json
 import os
 import re
+import time
 from email.message import EmailMessage
 
 LABEL = re.compile(r'[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?')
@@ -80,9 +81,11 @@ def handler(event, _context, ses=None, domains=None):
         key = str(data.get('key', '')).encode()
     except (ValueError, AttributeError):
         return reply(400, error='Bad request.')
-    # The key travels in the link's #fragment, so it never appears in the public repo.
     if not hmac.compare_digest(key, os.environ['INTAKE_KEY'].encode()):
-        return reply(403, error='This link is incomplete or expired. Ask for a new one.')
+        time.sleep(1)  # slows password guessing
+        return reply(403, error='Wrong password.')
+    if data.get('action') == 'login':
+        return reply(200)
     if data.get('action') == 'check':
         return check(str(data.get('name', '')), domains or client('route53domains', 'us-east-1'))
     if data.get('action') == 'submit':

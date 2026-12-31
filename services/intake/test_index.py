@@ -35,6 +35,7 @@ assert call(action='submit', answers=good, images=[jpeg] * 9)[0] == 400
 assert call(action='submit', answers=[['Your name', 'N']])[0] == 400
 assert call(action='submit', answers='x')[0] == 400
 assert call(action='submit', answers=[['Your name', 'x' * 5_500_000]])[0] == 413
+assert call(action='login')[0] == 200 and call(key='', action='login')[0] == 403
 assert call(key='wrong', action='submit', answers=good)[0] == 403
 assert handler({'body': '[]'}, None)['statusCode'] == 400
 assert len(sent) == 1

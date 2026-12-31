@@ -114,7 +114,13 @@
         (pictures are not).
       </p>
 
-      <form id="survey">
+      <form id="gate">
+  <label>Password <input id="password" type="password" required autocomplete="current-password"></label>
+  <button>Continue</button>
+  <p id="gate-status" role="status"></p>
+</form>
+
+<form id="survey" hidden>
         <h2>What do you want your URL to be?</h2>
         <label for="domain"
           >Type a domain (.com if you leave the ending off)</label
@@ -232,7 +238,7 @@
     </main>
     <script>
       const API = 'https://pcmx3xxv7fw2uy4pvmsjzhlnpa0kwnrw.lambda-url.us-west-2.on.aws/';
-      const key = location.hash.slice(1);
+      let key = "";
       const form = document.getElementById("survey");
       const status = document.getElementById("status");
       const fields = [...form.querySelectorAll("[name]")];
@@ -423,7 +429,22 @@
         });
       });
 
-      form.addEventListener("submit", async (e) => {
+      const gate = document.getElementById('gate');
+gate.addEventListener('submit', async e => {
+  e.preventDefault();
+  const note = document.getElementById('gate-status');
+  note.textContent = 'Checking...';
+  key = document.getElementById('password').value;
+  try {
+    await call({action: 'login'});
+    gate.hidden = true;
+    form.hidden = false;
+  } catch (error) {
+    note.textContent = message(error);
+  }
+});
+
+form.addEventListener("submit", async (e) => {
         e.preventDefault();
         const send = document.getElementById("send");
         send.disabled = true;

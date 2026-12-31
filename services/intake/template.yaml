@@ -9,7 +9,8 @@ Parameters:
   IntakeKey:
     Type: String
     NoEcho: true
-    MinLength: 16
+    MinLength: 12
+    AllowedPattern: '[!#-~]+' # no spaces or double quotes, which the deploy command line would mangle
 
 Resources:
   IntakeFunction:
@@ -21,7 +22,7 @@ Resources:
       Timeout: 20
       MemorySize: 512
       FunctionUrlConfig:
-        AuthType: NONE # the handler checks IntakeKey
+        AuthType: NONE # the handler checks the password (IntakeKey)
         Cors:
           AllowOrigins: ['https://ryaneng.land', 'https://www.ryaneng.land']
           AllowMethods: [POST]
