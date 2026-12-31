@@ -457,7 +457,7 @@ form.addEventListener("submit", async (e) => {
             f.name,
             f.type === "checkbox" ? (f.checked ? "Yes" : "No") : f.value,
           ]);
-        answers.splice(2, 0, ["Domains", picked.join(", ")]);
+        answers.splice(0, 0, ["Domains", picked.join(", ")]);
         try {
           await call({
             action: "submit",

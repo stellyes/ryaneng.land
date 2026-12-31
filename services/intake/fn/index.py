@@ -8,7 +8,6 @@ import time
 from email.message import EmailMessage
 
 LABEL = re.compile(r'[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?')
-EMAIL = re.compile(r'[^@\s<>,;"]+@[^@\s<>,;"]+\.[^@\s<>,;"]+')
 MAX_BODY = 5_500_000  # function URLs stop at 6 MB
 MAX_IMAGES = 8
 
@@ -40,10 +39,6 @@ def submit(answers, images, ses):
     if not isinstance(answers, list) or not all(
             isinstance(a, list) and len(a) == 2 and all(isinstance(s, str) for s in a) for a in answers):
         return reply(400, error='Bad request.')
-    fields = dict(answers)
-    email = fields.get('Your email', '').strip()
-    if not fields.get('Your name', '').strip() or not EMAIL.fullmatch(email):
-        return reply(400, error='Please add your name and a valid email.')
     try:
         files = [base64.b64decode(image, validate=True) for image in images]
     except (ValueError, TypeError):
@@ -54,7 +49,6 @@ def submit(answers, images, ses):
     message['Subject'] = 'Website intake survey'
     message['From'] = os.environ['SENDER']
     message['To'] = os.environ['RECIPIENT']
-    message['Reply-To'] = email
     message.set_content('\n\n'.join(f'{question}\n{answer.strip() or "-"}' for question, answer in answers))
     for number, data in enumerate(files, 1):
         message.add_attachment(data, maintype='image', subtype='jpeg', filename=f'mood-{number}.jpg')
